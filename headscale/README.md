@@ -19,7 +19,7 @@ COPY config.yaml /etc/headscale/config.yaml
 # Add a user with an SSH authorized key, etc...
 ```
 
-Start from upstream's [config-example.yaml](https://github.com/juanfont/headscale/blob/v0.29.7/config-example.yaml) and set at least `server_url`, `listen_addr: 0.0.0.0:443` and either `tls_letsencrypt_hostname` or `tls_cert_path`/`tls_key_path`.
+Start from upstream's [config-example.yaml](https://github.com/juanfont/headscale/blob/v0.29.8/config-example.yaml) and set at least `server_url`, `listen_addr: 0.0.0.0:443` and either `tls_letsencrypt_hostname` or `tls_cert_path`/`tls_key_path`.
 
 ## Alternative Quick Start
 
