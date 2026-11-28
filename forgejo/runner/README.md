@@ -2,12 +2,7 @@
 
 [Forgejo Runner](https://forgejo.org/docs/latest/admin/actions/) operating system image on a [minimal Fedora server](../../server), running Forgejo Actions jobs in rootless podman containers.
 
-## Release
-
-`us.kheeper.com/bootc/forgejo/runner` and `eu.kheeper.com/bootc/forgejo/runner`, rebuilt when Fedora or Forgejo Runner changes:
-
-- `:13.2` follows Forgejo Runner patch releases.
-- `:13` also follows minor releases.
+[Tags](https://kheeper.com/bootc/forgejo/runner)
 
 ## Launch
 

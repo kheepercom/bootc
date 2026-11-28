@@ -2,11 +2,7 @@
 
 [PostgreSQL](https://www.postgresql.org) operating system image on a [minimal Fedora server](../server).
 
-## Release
-
-`us.kheeper.com/bootc/postgres` and `eu.kheeper.com/bootc/postgres`, rebuilt when Fedora or PostgreSQL changes:
-
-- `:18` follows PostgreSQL 18 minor releases from the [PostgreSQL yum repository](https://yum.postgresql.org).
+[Tags](https://kheeper.com/bootc/postgres)
 
 ## Launch
 

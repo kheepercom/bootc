@@ -2,6 +2,8 @@
 
 [grafana](../) that configures itself on first boot: no domain name and no config file needed.
 
+[Tags](https://kheeper.com/bootc/grafana/easy)
+
 `us.kheeper.com/bootc/grafana/easy` and `eu.kheeper.com/bootc/grafana/easy`, tagged like grafana.
 
 This image is intended for getting started quickly until you have your own domain or your own opinions on how to operate Grafana.

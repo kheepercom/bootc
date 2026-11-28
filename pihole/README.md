@@ -2,11 +2,7 @@
 
 [Pi-hole](https://pi-hole.net) operating system image on a [minimal Fedora server](../server).
 
-## Release
-
-`us.kheeper.com/bootc/pihole` and `eu.kheeper.com/bootc/pihole`, rebuilt when Fedora or Pi-hole changes:
-
-- `:6` follows Pi-hole v6 releases.
+[Tags](https://kheeper.com/bootc/pihole)
 
 ## Launch
 

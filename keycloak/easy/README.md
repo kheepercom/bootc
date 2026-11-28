@@ -2,6 +2,8 @@
 
 [keycloak](../) that configures itself on first boot: no domain name, database or config file needed.
 
+[Tags](https://kheeper.com/bootc/keycloak/easy)
+
 `us.kheeper.com/bootc/keycloak/easy` and `eu.kheeper.com/bootc/keycloak/easy`, tagged like keycloak.
 
 This image is intended for getting started quickly until you have your own domain or your own opinions on how to operate Keycloak.

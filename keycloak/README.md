@@ -2,12 +2,7 @@
 
 [Keycloak](https://www.keycloak.org) operating system image on a [minimal Fedora server](../server).
 
-## Release
-
-`us.kheeper.com/bootc/keycloak` and `eu.kheeper.com/bootc/keycloak`, rebuilt when Fedora or Keycloak changes:
-
-- `:26.8` follows Keycloak patch releases.
-- `:26` also follows minor releases, which may migrate the database.
+[Tags](https://kheeper.com/bootc/keycloak)
 
 ## Launch
 

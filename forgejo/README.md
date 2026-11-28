@@ -2,13 +2,7 @@
 
 [Forgejo](https://forgejo.org) operating system image on a [minimal Fedora server](../server).
 
-## Release
-
-`us.kheeper.com/bootc/forgejo` and `eu.kheeper.com/bootc/forgejo`, rebuilt when Fedora or Forgejo changes:
-
-- `:17` follows patch releases.
-
-Forgejo's major releases migrate the database and may change the config, so each one is a new tag.
+[Tags](https://kheeper.com/bootc/forgejo)
 
 ## Launch
 

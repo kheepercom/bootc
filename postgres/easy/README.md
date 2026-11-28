@@ -2,6 +2,8 @@
 
 [postgres](../) that accepts TLS connections at its public IP on first boot: no domain name, certificate or config needed.
 
+[Tags](https://kheeper.com/bootc/postgres/easy)
+
 `us.kheeper.com/bootc/postgres/easy` and `eu.kheeper.com/bootc/postgres/easy`, tagged like postgres.
 
 This image is intended for getting started quickly until you have your own domain or your own opinions on how to operate PostgreSQL.

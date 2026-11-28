@@ -2,12 +2,7 @@
 
 [Headscale](https://headscale.net) operating system image on a [minimal Fedora server](../server).
 
-## Release
-
-`us.kheeper.com/bootc/headscale` and `eu.kheeper.com/bootc/headscale`, rebuilt when Fedora or headscale changes:
-
-- `:0.29` follows headscale patch releases.
-- `:0` also follows minor releases, which may change the config or migrate the database.
+[Tags](https://kheeper.com/bootc/headscale)
 
 ## Launch
 

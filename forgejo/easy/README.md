@@ -2,6 +2,8 @@
 
 [forgejo](../) that configures itself on first boot: no domain name, database or config file needed.
 
+[Tags](https://kheeper.com/bootc/forgejo/easy)
+
 `us.kheeper.com/bootc/forgejo/easy` and `eu.kheeper.com/bootc/forgejo/easy`, tagged like forgejo.
 
 This image is intended for getting started quickly until you have your own domain or your own opinions on how to operate Forgejo.

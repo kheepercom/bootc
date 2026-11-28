@@ -2,6 +2,8 @@
 
 [headscale](../) that configures itself on first boot: no domain name and no config file needed.
 
+[Tags](https://kheeper.com/bootc/headscale/easy)
+
 `us.kheeper.com/bootc/headscale/easy` and `eu.kheeper.com/bootc/headscale/easy`, tagged like headscale.
 
 This image is intended for getting started quickly until you have your own domain or your own opinions on how to operate headscale.

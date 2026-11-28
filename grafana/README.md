@@ -2,12 +2,7 @@
 
 [Grafana](https://grafana.com/oss/grafana/) operating system image on a [minimal Fedora server](../server).
 
-## Release
-
-`us.kheeper.com/bootc/grafana` and `eu.kheeper.com/bootc/grafana`, rebuilt when Fedora or Grafana changes:
-
-- `:13.3` follows Grafana patch releases.
-- `:13` also follows minor releases, which may migrate the database.
+[Tags](https://kheeper.com/bootc/grafana)
 
 ## Launch
 

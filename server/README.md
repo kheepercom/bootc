@@ -4,6 +4,8 @@ This is the smallest server image we could design that boots on cloud instances 
 It's rebuilt nightly from Fedora 45's `minimal-plus` manifest, the shared base of Fedora IoT, Atomic Desktops and CoreOS, minus rpm-ostree, zram-generator, fwupd, kmscon, iptables-nft and criu (see `server.yaml`).
 We add chrony, iputils, and a default-deny firewall with nftables.
 
+[Tags](https://kheeper.com/bootc/server)
+
 ## Contents
 
 `us.kheeper.com/bootc/server:45` and `eu.kheeper.com/bootc/server:45`
