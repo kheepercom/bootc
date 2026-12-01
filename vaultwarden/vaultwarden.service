@@ -13,6 +13,7 @@ Environment=DATA_FOLDER=/var/lib/vaultwarden
 Environment=WEB_VAULT_FOLDER=/usr/share/vaultwarden/web-vault
 Environment=ROCKET_ADDRESS=127.0.0.1
 Environment=ROCKET_PORT=8000
+Environment=IP_HEADER=X-Forwarded-For
 EnvironmentFile=/etc/vaultwarden/vaultwarden.env
 ExecStart=/usr/bin/vaultwarden
 Restart=on-failure

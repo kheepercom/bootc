@@ -1,6 +1,7 @@
 [Unit]
 Description=Configure Forgejo for this host's public IP
-After=postgresql.service ip-cert.service
+Wants=network-online.target
+After=network-online.target postgresql.service
 ConditionPathExists=!/etc/forgejo/app.ini
 StartLimitIntervalSec=0
 

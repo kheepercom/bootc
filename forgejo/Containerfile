@@ -13,7 +13,7 @@ RUN curl -fsSLo /usr/bin/forgejo https://codeberg.org/forgejo/forgejo/releases/d
 COPY forgejo.sysusers /usr/lib/sysusers.d/forgejo.conf
 COPY forgejo.tmpfiles /usr/lib/tmpfiles.d/forgejo.conf
 COPY forgejo.service /usr/lib/systemd/system/forgejo.service
-RUN echo 'add element inet server tcp_ports { 80, 443 }' >/usr/lib/nftables/server.d/forgejo.nft \
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/caddy/install \
 	&& systemctl enable forgejo
 
 RUN bootc container lint

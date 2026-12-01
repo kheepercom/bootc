@@ -1,2 +1,0 @@
-# Add a site for Vaultwarden in Caddyfile.d/vaultwarden.caddyfile.
-import Caddyfile.d/*.caddyfile

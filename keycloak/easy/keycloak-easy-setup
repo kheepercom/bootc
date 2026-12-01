@@ -1,9 +1,10 @@
 #!/bin/bash
-# Creates Keycloak's database and a config serving https://<public IP> with a
-# temporary admin named admin, then starts Keycloak if the certificate is ready.
+# Creates Keycloak's database and a config serving https://<public IP>, through
+# Caddy with a Let's Encrypt IP certificate, with a temporary admin named admin,
+# then starts Keycloak.
 set -euo pipefail
 
-ip=$(cat /var/lib/ip-cert/ip)
+ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
 config=/etc/keycloak/keycloak.conf
 db=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
 
@@ -17,9 +18,6 @@ install -d -m 0750 -g keycloak /etc/keycloak
 install -m 0640 -g keycloak /dev/null "$config.tmp"
 cat >"$config.tmp" <<CONF
 hostname=https://${ip}
-https-port=443
-https-certificate-file=/etc/keycloak/tls/cert.pem
-https-certificate-key-file=/etc/keycloak/tls/key.pem
 db-url=jdbc:postgresql://localhost/keycloak
 db-username=keycloak
 db-password=${db}
@@ -27,6 +25,12 @@ bootstrap-admin-username=admin
 bootstrap-admin-password=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
 CONF
 mv "$config.tmp" "$config"
-if [ -f /etc/keycloak/tls/cert.pem ]; then
-	systemctl start --no-block keycloak
-fi
+
+cat >/etc/caddy/Caddyfile.d/keycloak.caddyfile <<CADDY
+${ip} {
+	import ip-cert
+	reverse_proxy 127.0.0.1:8080
+}
+CADDY
+systemctl reload-or-restart --no-block caddy
+systemctl start --no-block keycloak

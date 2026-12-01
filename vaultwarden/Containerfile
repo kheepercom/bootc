@@ -7,12 +7,9 @@ FROM us.kheeper.com/bootc/server:45
 
 COPY --from=upstream /vaultwarden /usr/bin/vaultwarden
 COPY --from=upstream /web-vault /usr/share/vaultwarden/web-vault
-RUN dnf -y install caddy \
-	&& dnf clean all \
-	&& mkdir -m 0700 /etc/vaultwarden \
-	&& echo 'add element inet server tcp_ports { 80, 443 }' >/usr/lib/nftables/server.d/vaultwarden.nft
-COPY Caddyfile /etc/caddy/Caddyfile
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/caddy/install \
+	&& mkdir -m 0700 /etc/vaultwarden
 COPY vaultwarden.service /usr/lib/systemd/system/
-RUN systemctl enable vaultwarden caddy
+RUN systemctl enable vaultwarden
 
 RUN bootc container lint

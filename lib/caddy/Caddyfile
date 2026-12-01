@@ -1,0 +1,14 @@
+# Add sites in Caddyfile.d/*.caddyfile.
+#
+# A site at an IP address gets a Let's Encrypt certificate with "import ip-cert".
+# Let's Encrypt issues IP certificates only under its shortlived profile, for
+# 6 days, and Caddy renews them in place.
+(ip-cert) {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+}
+
+import Caddyfile.d/*.caddyfile

@@ -9,18 +9,10 @@ ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
 token=$(head -c 32 /dev/urandom | base64 | tr -d '/+=')
 config=/etc/vaultwarden/vaultwarden.env
 
-# Let's Encrypt only issues IP certificates, which last 6 days, under the
-# shortlived profile. Caddy renews them.
 cat >/etc/caddy/Caddyfile.d/vaultwarden.caddyfile <<CADDY
 ${ip} {
-	tls {
-		issuer acme {
-			profile shortlived
-		}
-	}
-	reverse_proxy 127.0.0.1:8000 {
-		header_up X-Real-IP {remote_host}
-	}
+	import ip-cert
+	reverse_proxy 127.0.0.1:8000
 }
 CADDY
 

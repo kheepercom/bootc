@@ -1,6 +1,7 @@
 [Unit]
 Description=Configure Grafana for this host's public IP
-After=ip-cert.service
+Wants=network-online.target
+After=network-online.target
 ConditionPathExists=!/etc/grafana/grafana.ini
 StartLimitIntervalSec=0
 

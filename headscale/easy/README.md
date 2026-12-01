@@ -39,8 +39,8 @@ tailscale up --login-server https://<IP> --authkey <key>
 
 ## How it works
 
-On first boot, if `/etc/headscale/config.yaml` doesn't exist, `headscale-easy.service` looks up the host's public IPv4 address with ifconfig.co, gets a Let's Encrypt certificate for it over port 80, and writes a config serving `https://<IP>` with headscale's embedded DERP as the only relay.
+On first boot, if `/etc/headscale/config.yaml` doesn't exist, `headscale-easy.service` looks up the host's public IPv4 address with ifconfig.co, writes a config with headscale's embedded DERP as the only relay, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/headscale.caddyfile`.
 
-Let's Encrypt IP certificates last 6 days. `headscale-easy-cert.timer` renews at half-life and restarts headscale, which drops the control connection for a few seconds; existing tailscale connections carry on.
+Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting headscale. Tailscale clients' connections aren't dropped.
 
 Edit `/etc/headscale/config.yaml` freely; it's never rewritten.

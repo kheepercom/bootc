@@ -28,9 +28,7 @@ ADMIN_TOKEN='<Argon2id hash>'
 
 ```caddy
 vault.example.com {
-	reverse_proxy 127.0.0.1:8000 {
-		header_up X-Real-IP {remote_host}
-	}
+	reverse_proxy 127.0.0.1:8000
 }
 ```
 

@@ -12,8 +12,8 @@ RUN curl -fsSLo /tmp/grafana.tar.gz https://dl.grafana.com/oss/release/grafana-$
 COPY grafana.sysusers /usr/lib/sysusers.d/grafana.conf
 COPY grafana.tmpfiles /usr/lib/tmpfiles.d/grafana.conf
 COPY grafana.service /usr/lib/systemd/system/grafana.service
-RUN mkdir -p /etc/grafana/provisioning \
-	&& echo 'add element inet server tcp_ports { 443 }' >/usr/lib/nftables/server.d/grafana.nft \
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/caddy/install \
+	&& mkdir -p /etc/grafana/provisioning \
 	&& systemctl enable grafana
 
 RUN bootc container lint

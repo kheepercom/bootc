@@ -1,10 +1,11 @@
 #!/bin/bash
-# Creates Forgejo's database and a config serving https://<public IP>, with git
-# over the host's sshd, and an admin named root with a random password that must
-# be changed at first login. Starts Forgejo if the certificate is ready.
+# Creates Forgejo's database and a config serving https://<public IP>, through
+# Caddy with a Let's Encrypt IP certificate, with git over the host's sshd, and
+# an admin named root with a random password that must be changed at first
+# login. Then starts Forgejo.
 set -euo pipefail
 
-ip=$(cat /var/lib/ip-cert/ip)
+ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
 config=/etc/forgejo/app.ini
 forgejo() { runuser -u git -- /usr/bin/forgejo --config "$config.tmp" --work-path /var/lib/forgejo "$@"; }
 
@@ -24,10 +25,8 @@ WORK_PATH = /var/lib/forgejo
 DOMAIN = ${ip}
 ROOT_URL = https://${ip}/
 SSH_DOMAIN = ${ip}
-PROTOCOL = https
-HTTP_PORT = 443
-CERT_FILE = /etc/forgejo/tls/cert.pem
-KEY_FILE = /etc/forgejo/tls/key.pem
+HTTP_ADDR = 127.0.0.1
+HTTP_PORT = 3000
 LFS_START_SERVER = true
 LFS_JWT_SECRET = $(/usr/bin/forgejo generate secret LFS_JWT_SECRET)
 
@@ -63,6 +62,12 @@ if ! forgejo admin user list --admin | awk 'NR > 1 { print $2 }' | grep -qx root
 	echo "$pw" >/etc/forgejo/root-password
 fi
 mv "$config.tmp" "$config"
-if [ -f /etc/forgejo/tls/cert.pem ]; then
-	systemctl start --no-block forgejo
-fi
+
+cat >/etc/caddy/Caddyfile.d/forgejo.caddyfile <<CADDY
+${ip} {
+	import ip-cert
+	reverse_proxy 127.0.0.1:3000
+}
+CADDY
+systemctl reload-or-restart --no-block caddy
+systemctl start --no-block forgejo

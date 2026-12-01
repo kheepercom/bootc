@@ -40,9 +40,9 @@ Without SMTP, invitations send no email; the invited address can sign up right a
 
 On first boot, if `/etc/vaultwarden/vaultwarden.env` doesn't exist, `vaultwarden-easy.service` looks up the host's public IPv4 address with ifconfig.co and writes:
 
-- `/etc/caddy/Caddyfile.d/vaultwarden.caddyfile`, serving `https://<IP>` with a Let's Encrypt IP certificate.
+- `/etc/caddy/Caddyfile.d/vaultwarden.caddyfile`, having Caddy serve `https://<IP>` with a Let's Encrypt IP certificate.
 - `/etc/vaultwarden/vaultwarden.env`, with signups closed and an Argon2id hash of a random admin token, which it keeps in `/etc/vaultwarden/admin-token`.
 
-Let's Encrypt IP certificates last 6 days, and Caddy renews them without a restart.
+Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting Vaultwarden.
 
 Edit both files freely; they're never rewritten. Delete `/etc/vaultwarden/admin-token` once you've saved the token somewhere safe.

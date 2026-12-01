@@ -37,9 +37,8 @@ Clone over SSH with `git clone git@<IP>:<owner>/<repo>.git` once you've added a 
 
 ## How it works
 
-On first boot, `ip-cert.service` looks up the host's public IPv4 address with ifconfig.co and gets a Let's Encrypt certificate for it over port 80.
-If `/etc/forgejo/app.ini` doesn't exist, `forgejo-easy.service` creates a `forgejo` database in the local PostgreSQL, writes a config serving `https://<IP>` with registration disabled, and creates the `root` admin.
+On first boot, if `/etc/forgejo/app.ini` doesn't exist, `forgejo-easy.service` looks up the host's public IPv4 address with ifconfig.co, creates a `forgejo` database in the local PostgreSQL, writes a config with registration disabled, creates the `root` admin, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/forgejo.caddyfile`.
 
-Let's Encrypt IP certificates last 6 days. `ip-cert.timer` renews at half-life and restarts Forgejo.
+Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting Forgejo.
 
 Edit `/etc/forgejo/app.ini` freely; it's never rewritten.

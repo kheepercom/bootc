@@ -1,22 +1,22 @@
 #!/bin/bash
-# Writes a config serving headscale at https://<public IP> with a Let's Encrypt
-# IP certificate and the embedded DERP as the only relay, then starts it.
+# Writes a config serving headscale at https://<public IP>, through Caddy with a
+# Let's Encrypt IP certificate, with the embedded DERP as the only relay, then
+# starts it.
 set -euo pipefail
 
 ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
 config=/etc/headscale/config.yaml
 
-mkdir -p /var/lib/lego
-echo "$ip" >/var/lib/lego/ip
-/usr/libexec/headscale-easy-cert
+mkdir -p /etc/headscale
 
 cat >"$config.tmp" <<YAML
 server_url: https://${ip}
-listen_addr: 0.0.0.0:443
+listen_addr: 127.0.0.1:8080
 metrics_listen_addr: 127.0.0.1:9090
 grpc_listen_addr: 127.0.0.1:50443
-tls_cert_path: /run/credentials/headscale.service/tls.crt
-tls_key_path: /run/credentials/headscale.service/tls.key
+trusted_proxies:
+  - 127.0.0.1/32
+  - ::1/128
 noise:
   private_key_path: /var/lib/headscale/noise_private.key
 prefixes:
@@ -41,4 +41,12 @@ dns:
   override_local_dns: false
 YAML
 mv "$config.tmp" "$config"
+
+cat >/etc/caddy/Caddyfile.d/headscale.caddyfile <<CADDY
+${ip} {
+	import ip-cert
+	reverse_proxy 127.0.0.1:8080
+}
+CADDY
+systemctl reload-or-restart --no-block caddy
 systemctl start --no-block headscale

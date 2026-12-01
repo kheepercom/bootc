@@ -37,9 +37,8 @@ The bootstrap admin is temporary; create a permanent admin in the master realm a
 
 ## How it works
 
-On first boot, `ip-cert.service` looks up the host's public IPv4 address with ifconfig.co and gets a Let's Encrypt certificate for it over port 80.
-If `/etc/keycloak/keycloak.conf` doesn't exist, `keycloak-easy.service` creates a `keycloak` database in the local PostgreSQL and writes a config serving `https://<IP>`.
+On first boot, if `/etc/keycloak/keycloak.conf` doesn't exist, `keycloak-easy.service` looks up the host's public IPv4 address with ifconfig.co, creates a `keycloak` database in the local PostgreSQL, writes a config, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/keycloak.caddyfile`.
 
-Let's Encrypt IP certificates last 6 days. `ip-cert.timer` renews at half-life, and Keycloak picks up the new certificate within an hour without restarting.
+Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting Keycloak.
 
-Edit `/etc/keycloak/keycloak.conf` freely; it's never rewritten.
+Edit both files freely; they're never rewritten.

@@ -8,18 +8,35 @@
 
 Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image on your preferred cloud or bare metal platform.
 
-Headscale will not start until `/etc/headscale/config.yaml` exists.
-Either add your config to your derived image or SSH in after boot to write it (and then run `sudo systemctl start headscale`).
+Headscale will not start until `/etc/headscale/config.yaml` exists, and [Caddy](https://caddyserver.com) serves it over HTTPS once you add a site for it in `/etc/caddy/Caddyfile.d/headscale.caddyfile`.
+Either add both to your derived image or SSH in after boot to write them (and then run `sudo systemctl start headscale` and `sudo systemctl reload caddy`).
 
 ```Containerfile
 FROM us.kheeper.com/bootc/headscale:0.29
 
 COPY config.yaml /etc/headscale/config.yaml
+COPY headscale.caddyfile /etc/caddy/Caddyfile.d/headscale.caddyfile
 
 # Add a user with an SSH authorized key, etc...
 ```
 
-Start from upstream's [config-example.yaml](https://github.com/juanfont/headscale/blob/v0.29.8/config-example.yaml) and set at least `server_url`, `listen_addr: 0.0.0.0:443` and either `tls_letsencrypt_hostname` or `tls_cert_path`/`tls_key_path`.
+Start from upstream's [config-example.yaml](https://github.com/juanfont/headscale/blob/v0.29.8/config-example.yaml) and set at least these, leaving TLS to Caddy:
+
+```yaml
+server_url: https://headscale.example.com
+listen_addr: 127.0.0.1:8080
+trusted_proxies:
+  - 127.0.0.1/32
+  - ::1/128
+```
+
+```caddy
+headscale.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+Caddy gets and renews a Let's Encrypt certificate for the domain once its DNS points at the host.
 
 ## Alternative Quick Start
 
@@ -43,16 +60,16 @@ gcloud compute firewall-rules create headscale --target-tags headscale \
   --allow tcp:80,tcp:443,udp:3478
 ```
 
-Then you can `ssh admin@<IP>`, write /etc/headscale/config.yaml, run `sudo systemctl start headscale`, and add users and nodes with `sudo headscale`.
+Then you can `ssh admin@<IP>`, write both files, run `sudo systemctl start headscale` and `sudo systemctl reload caddy`, and add users and nodes with `sudo headscale`.
 
 No domain name? [headscale/easy](easy) configures itself for `https://<IP>` with a Let's Encrypt IP certificate.
 
 ## Notes
 
-The image includes the official release binary (checksum pinned) and upstream's hardened systemd unit modified to run with a `DynamicUser`.
+The image includes the official release binary (checksum pinned) and upstream's hardened systemd unit modified to run with a `DynamicUser` behind Fedora's Caddy.
 
 State lives in `/var/lib/headscale`, a symlink systemd manages into `/var/lib/private`.
 
 The `headscale` CLI must be run with sudo since it talks to the server over a socket owned by the headscale service.
 
-The firewall opens 80/tcp (Let's Encrypt HTTP-01), 443/tcp and 3478/udp (embedded DERP's STUN).
+The firewall opens 80/tcp (Let's Encrypt HTTP-01 and redirects), 443/tcp and 3478/udp (embedded DERP's STUN).

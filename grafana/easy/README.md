@@ -35,9 +35,8 @@ sudo grep admin_password /etc/grafana/grafana.ini
 
 ## How it works
 
-On first boot, `ip-cert.service` looks up the host's public IPv4 address with ifconfig.co and gets a Let's Encrypt certificate for it over port 80.
-If `/etc/grafana/grafana.ini` doesn't exist, `grafana-easy.service` writes one serving `https://<IP>` with a random admin password and secret key.
+On first boot, if `/etc/grafana/grafana.ini` doesn't exist, `grafana-easy.service` looks up the host's public IPv4 address with ifconfig.co, writes a config with a random admin password and secret key, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/grafana.caddyfile`.
 
-Let's Encrypt IP certificates last 6 days. `ip-cert.timer` renews at half-life and restarts Grafana.
+Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting Grafana.
 
-Edit `/etc/grafana/grafana.ini` freely; it's never rewritten. Changing `admin_password` there has no effect after the first start; change it in Grafana.
+Edit both files freely; they're never rewritten. Changing `admin_password` there has no effect after the first start; change it in Grafana.

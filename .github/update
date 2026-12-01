@@ -91,9 +91,9 @@ if [ "$new" != "$old" ]; then
 fi
 
 new=$(github go-acme/lego)
-if [ "$(var LEGO_VERSION lib/ipcert/install) $(var LEGO_VERSION headscale/easy/Containerfile)" != "$new $new" ]; then
+if [ "$(var LEGO_VERSION lib/ipcert/install)" != "$new" ]; then
 	sum=$(checksum "https://github.com/go-acme/lego/releases/download/$new/lego_${new#v}_checksums.txt" "lego_${new}_linux_amd64.tar.gz")
-	setvar LEGO_SHA256 "$sum" lib/ipcert/install headscale/easy/Containerfile
-	setvar LEGO_VERSION "$new" lib/ipcert/install headscale/easy/Containerfile
+	setvar LEGO_SHA256 "$sum" lib/ipcert/install
+	setvar LEGO_VERSION "$new" lib/ipcert/install
 	git commit -qam "Update lego to $new"
 fi

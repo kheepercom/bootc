@@ -1,20 +1,17 @@
 #!/bin/bash
-# Writes a config serving Grafana at https://<public IP> with a random admin
-# password and secret key, then starts it if the certificate is ready.
+# Writes a config serving Grafana at https://<public IP>, through Caddy with a
+# Let's Encrypt IP certificate, with a random admin password and secret key,
+# then starts it.
 set -euo pipefail
 
-ip=$(cat /var/lib/ip-cert/ip)
+ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
 config=/etc/grafana/grafana.ini
 
 install -m 0640 -g grafana /dev/null "$config.tmp"
 cat >"$config.tmp" <<INI
 [server]
-protocol = https
-http_port = 443
 domain = ${ip}
 root_url = https://${ip}/
-cert_file = /etc/grafana/tls/cert.pem
-cert_key = /etc/grafana/tls/key.pem
 
 [security]
 admin_user = admin
@@ -23,6 +20,12 @@ secret_key = $(head -c 32 /dev/urandom | base64 | tr -d '/+=')
 cookie_secure = true
 INI
 mv "$config.tmp" "$config"
-if [ -f /etc/grafana/tls/cert.pem ]; then
-	systemctl start --no-block grafana
-fi
+
+cat >/etc/caddy/Caddyfile.d/grafana.caddyfile <<CADDY
+${ip} {
+	import ip-cert
+	reverse_proxy 127.0.0.1:3000
+}
+CADDY
+systemctl reload-or-restart --no-block caddy
+systemctl start --no-block grafana
