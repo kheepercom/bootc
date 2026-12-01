@@ -7,7 +7,7 @@ FROM us.kheeper.com/bootc/server:45
 
 COPY --from=upstream /vaultwarden /usr/bin/vaultwarden
 COPY --from=upstream /web-vault /usr/share/vaultwarden/web-vault
-RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/caddy/install \
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install \
 	&& mkdir -m 0700 /etc/vaultwarden
 COPY vaultwarden.service /usr/lib/systemd/system/
 RUN systemctl enable vaultwarden

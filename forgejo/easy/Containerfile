@@ -1,6 +1,6 @@
 FROM us.kheeper.com/bootc/forgejo:17
 
-RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/postgresql/install
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/postgresql/install
 
 COPY --chmod=0755 forgejo-easy-setup /usr/libexec/
 COPY forgejo-easy.service /usr/lib/systemd/system/

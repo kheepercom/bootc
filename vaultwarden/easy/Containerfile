@@ -1,5 +1,5 @@
 FROM quay.io/fedora/fedora:45 AS argon2id
-RUN dnf -y install golang
+RUN --mount=type=cache,target=/var/cache/libdnf5 dnf -y install golang
 COPY argon2id /src
 RUN cd /src && CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /argon2id .
 

@@ -7,7 +7,7 @@ RUN curl -fsSLo /usr/bin/headscale https://github.com/juanfont/headscale/release
 	&& chmod 0755 /usr/bin/headscale
 
 COPY headscale.service /usr/lib/systemd/system/headscale.service
-RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/caddy/install \
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install \
 	&& echo 'add element inet server udp_ports { 3478 }' >/usr/lib/nftables/server.d/headscale.nft \
 	&& systemctl enable headscale
 

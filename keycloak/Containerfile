@@ -1,8 +1,7 @@
 FROM us.kheeper.com/bootc/server:45
 
-RUN dnf install -y java-25-openjdk-headless \
-	&& dnf clean all \
-	&& rm -rf /var/lib/dnf /var/log/* /var/cache/* /run/dnf
+RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y java-25-openjdk-headless \
+	&& rm -rf /var/lib/dnf /var/log/* /var/cache/ldconfig /run/dnf
 
 # /opt is /var/opt on bootc, so Keycloak lives in /usr and writes only to
 # /var/lib/keycloak.
@@ -20,7 +19,7 @@ RUN curl -fsSLo /tmp/keycloak.tar.gz https://github.com/keycloak/keycloak/releas
 COPY keycloak.sysusers /usr/lib/sysusers.d/keycloak.conf
 COPY keycloak.tmpfiles /usr/lib/tmpfiles.d/keycloak.conf
 COPY keycloak.service /usr/lib/systemd/system/keycloak.service
-RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/caddy/install \
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install \
 	&& systemctl enable keycloak
 
 RUN bootc container lint

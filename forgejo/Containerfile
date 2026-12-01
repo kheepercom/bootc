@@ -1,8 +1,7 @@
 FROM us.kheeper.com/bootc/server:45
 
-RUN dnf install -y git-core \
-	&& dnf clean all \
-	&& rm -rf /var/lib/dnf /var/log/* /var/cache/* /run/dnf
+RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y git-core \
+	&& rm -rf /var/lib/dnf /var/log/* /var/cache/ldconfig /run/dnf
 
 ARG VERSION=17.0.2
 ARG SHA256=760cf8c6da9fb344908eebd1ebf920b79620fce6ebb22efa8f8c1e483652c1ee
@@ -13,7 +12,7 @@ RUN curl -fsSLo /usr/bin/forgejo https://codeberg.org/forgejo/forgejo/releases/d
 COPY forgejo.sysusers /usr/lib/sysusers.d/forgejo.conf
 COPY forgejo.tmpfiles /usr/lib/tmpfiles.d/forgejo.conf
 COPY forgejo.service /usr/lib/systemd/system/forgejo.service
-RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/caddy/install \
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install \
 	&& systemctl enable forgejo
 
 RUN bootc container lint

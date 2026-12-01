@@ -12,7 +12,7 @@ RUN curl -fsSLo /tmp/grafana.tar.gz https://dl.grafana.com/oss/release/grafana-$
 COPY grafana.sysusers /usr/lib/sysusers.d/grafana.conf
 COPY grafana.tmpfiles /usr/lib/tmpfiles.d/grafana.conf
 COPY grafana.service /usr/lib/systemd/system/grafana.service
-RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/caddy/install \
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install \
 	&& mkdir -p /etc/grafana/provisioning \
 	&& systemctl enable grafana
 
