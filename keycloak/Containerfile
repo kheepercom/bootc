@@ -2,7 +2,7 @@ FROM us.kheeper.com/bootc/server:45
 
 RUN dnf install -y java-25-openjdk-headless \
 	&& dnf clean all \
-	&& rm -rf /var/lib/dnf /var/log/* /var/cache/*
+	&& rm -rf /var/lib/dnf /var/log/* /var/cache/* /run/dnf
 
 # /opt is /var/opt on bootc, so Keycloak lives in /usr and writes only to
 # /var/lib/keycloak.

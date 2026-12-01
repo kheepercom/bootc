@@ -2,7 +2,7 @@ FROM us.kheeper.com/bootc/server:45
 
 RUN dnf install -y git-core \
 	&& dnf clean all \
-	&& rm -rf /var/lib/dnf /var/log/* /var/cache/*
+	&& rm -rf /var/lib/dnf /var/log/* /var/cache/* /run/dnf
 
 ARG VERSION=17.0.2
 ARG SHA256=760cf8c6da9fb344908eebd1ebf920b79620fce6ebb22efa8f8c1e483652c1ee
