@@ -1,0 +1,13 @@
+FROM quay.io/fedora/fedora:45 AS argon2id
+RUN dnf -y install golang
+COPY argon2id /src
+RUN cd /src && CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /argon2id .
+
+FROM us.kheeper.com/bootc/vaultwarden:1
+
+COPY --from=argon2id /argon2id /usr/libexec/
+COPY --chmod=0755 vaultwarden-easy-setup /usr/libexec/
+COPY vaultwarden-easy.service /usr/lib/systemd/system/
+RUN systemctl enable vaultwarden-easy
+
+RUN bootc container lint

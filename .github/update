@@ -82,6 +82,14 @@ if [ "$new" != "$old" ]; then
 	bump pihole "$old" "$new"
 fi
 
+old=$(var VERSION vaultwarden/Containerfile)
+new=$(github dani-garcia/vaultwarden)
+if [ "$new" != "$old" ]; then
+	digest=$(skopeo inspect --format '{{.Digest}}' "docker://docker.io/vaultwarden/server:$new-alpine")
+	setvar DIGEST "$digest" vaultwarden/Containerfile
+	bump vaultwarden "$old" "$new"
+fi
+
 new=$(github go-acme/lego)
 if [ "$(var LEGO_VERSION lib/ipcert/install) $(var LEGO_VERSION headscale/easy/Containerfile)" != "$new $new" ]; then
 	sum=$(checksum "https://github.com/go-acme/lego/releases/download/$new/lego_${new#v}_checksums.txt" "lego_${new}_linux_amd64.tar.gz")

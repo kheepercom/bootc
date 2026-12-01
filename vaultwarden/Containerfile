@@ -1,0 +1,18 @@
+# Upstream ships its static binary and web vault only in its container images.
+ARG VERSION=1.37.5
+ARG DIGEST=sha256:bbe684a02d6b0db54256ff88eac9754f4519284a7b26314afc241fd7d0918191
+FROM docker.io/vaultwarden/server@${DIGEST} AS upstream
+
+FROM us.kheeper.com/bootc/server:45
+
+COPY --from=upstream /vaultwarden /usr/bin/vaultwarden
+COPY --from=upstream /web-vault /usr/share/vaultwarden/web-vault
+RUN dnf -y install caddy \
+	&& dnf clean all \
+	&& mkdir -m 0700 /etc/vaultwarden \
+	&& echo 'add element inet server tcp_ports { 80, 443 }' >/usr/lib/nftables/server.d/vaultwarden.nft
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY vaultwarden.service /usr/lib/systemd/system/
+RUN systemctl enable vaultwarden caddy
+
+RUN bootc container lint

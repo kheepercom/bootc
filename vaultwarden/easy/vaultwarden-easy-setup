@@ -1,0 +1,38 @@
+#!/bin/bash
+# Configures Caddy to serve Vaultwarden at https://<public IP> with a Let's
+# Encrypt IP certificate, and Vaultwarden with signups closed and a random admin
+# token, which it keeps in /etc/vaultwarden/admin-token and gives Vaultwarden as
+# an Argon2id hash. Then starts both.
+set -euo pipefail
+
+ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
+token=$(head -c 32 /dev/urandom | base64 | tr -d '/+=')
+config=/etc/vaultwarden/vaultwarden.env
+
+# Let's Encrypt only issues IP certificates, which last 6 days, under the
+# shortlived profile. Caddy renews them.
+cat >/etc/caddy/Caddyfile.d/vaultwarden.caddyfile <<CADDY
+${ip} {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy 127.0.0.1:8000 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+CADDY
+
+install -m 0600 /dev/null /etc/vaultwarden/admin-token
+echo "$token" >/etc/vaultwarden/admin-token
+install -m 0600 /dev/null "$config.tmp"
+# Single quotes keep systemd from expanding the $ signs in the hash.
+cat >"$config.tmp" <<ENV
+DOMAIN=https://${ip}
+SIGNUPS_ALLOWED=false
+ADMIN_TOKEN='$(/usr/libexec/argon2id <<<"$token")'
+ENV
+mv "$config.tmp" "$config"
+systemctl reload-or-restart --no-block caddy
+systemctl start --no-block vaultwarden
