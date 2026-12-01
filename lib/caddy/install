@@ -3,7 +3,8 @@ set -euo pipefail
 
 dnf -y install caddy
 dnf clean all
-rm -rf /var/lib/dnf /var/log/* /var/cache/*
+rm -rf /var/lib/dnf /var/lib/caddy /var/log/* /var/cache/* /run/dnf
+echo 'd /var/lib/caddy 0750 caddy caddy -' >/usr/lib/tmpfiles.d/caddy.conf
 
 install -m 0644 "$(dirname "$0")/Caddyfile" /etc/caddy/Caddyfile
 echo 'add element inet server tcp_ports { 80, 443 }' >/usr/lib/nftables/server.d/caddy.nft
