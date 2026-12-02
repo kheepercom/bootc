@@ -7,7 +7,8 @@ RUN curl -fsSLo /tmp/grafana.tar.gz https://dl.grafana.com/oss/release/grafana-$
 	&& mkdir /usr/lib/grafana \
 	&& tar -xzf /tmp/grafana.tar.gz -C /usr/lib/grafana --strip-components=1 \
 	&& rm -rf /tmp/grafana.tar.gz /usr/lib/grafana/data \
-	&& ln -s ../lib/grafana/bin/grafana /usr/bin/grafana
+	&& mv /usr/lib/grafana/bin/grafana /usr/bin/grafana \
+	&& ln -s ../../../bin/grafana /usr/lib/grafana/bin/grafana
 
 COPY grafana.sysusers /usr/lib/sysusers.d/grafana.conf
 COPY grafana.tmpfiles /usr/lib/tmpfiles.d/grafana.conf

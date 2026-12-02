@@ -3,6 +3,8 @@ set -euo pipefail
 
 dnf -y install caddy
 rm -rf /var/lib/dnf /var/lib/caddy /var/log/* /var/cache/ldconfig /run/dnf
+# caddy's %post labels its admin port only with semanage, which needs python.
+semodule -i "$(dirname "$0")/caddy-admin.cil"
 echo 'd /var/lib/caddy 0750 caddy caddy -' >/usr/lib/tmpfiles.d/caddy.conf
 
 install -m 0644 "$(dirname "$0")/Caddyfile" /etc/caddy/Caddyfile
