@@ -1,8 +1,16 @@
-# Add sites in Caddyfile.d/*.caddyfile.
+{
+	import Caddyfile.d/*.options
+}
+
+# Add sites in Caddyfile.d/*.caddyfile and global options in Caddyfile.d/*.options.
 #
 # A site at an IP address gets a Let's Encrypt certificate with "import ip-cert".
 # Let's Encrypt issues IP certificates only under its shortlived profile, for
 # 6 days, and Caddy renews them in place.
+#
+# Clients send no SNI to an IP address, so Caddy picks the certificate by the
+# address the connection arrived on, which behind NAT (as on most clouds) is a
+# private one. For a site at a public IP, set "default_sni <IP>" in an .options file.
 (ip-cert) {
 	tls {
 		issuer acme {

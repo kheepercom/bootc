@@ -32,5 +32,6 @@ ${ip} {
 	reverse_proxy 127.0.0.1:8080
 }
 CADDY
+echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/keycloak.options
 systemctl reload-or-restart --no-block caddy
 systemctl start --no-block keycloak

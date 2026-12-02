@@ -15,6 +15,7 @@ ${ip} {
 	reverse_proxy 127.0.0.1:8000
 }
 CADDY
+echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/vaultwarden.options
 
 install -m 0600 /dev/null /etc/vaultwarden/admin-token
 echo "$token" >/etc/vaultwarden/admin-token

@@ -27,5 +27,6 @@ ${ip} {
 	reverse_proxy 127.0.0.1:3000
 }
 CADDY
+echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/grafana.options
 systemctl reload-or-restart --no-block caddy
 systemctl start --no-block grafana
