@@ -60,6 +60,14 @@ if [ "$new" != "$old" ]; then
 	bump forgejo/runner "$old" "$new"
 fi
 
+old=$(var VERSION github-runner/Containerfile)
+new=$(skopeo list-tags docker://ghcr.io/actions/actions-runner | jq -r '.Tags[]' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+if [ "$new" != "$old" ]; then
+	digest=$(skopeo inspect --format '{{.Digest}}' "docker://ghcr.io/actions/actions-runner:$new")
+	setvar DIGEST "$digest" github-runner/Containerfile
+	bump github-runner "$old" "$new"
+fi
+
 # Keycloak publishes only a sha1, so pin the sha256 of a tarball that matches it.
 old=$(var VERSION keycloak/Containerfile)
 new=$(github keycloak/keycloak)

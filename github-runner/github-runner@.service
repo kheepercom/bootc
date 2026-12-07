@@ -1,0 +1,18 @@
+[Unit]
+Description=GitHub Actions runner %i
+Documentation=https://github.com/kheepercom/bootc/tree/main/github-runner
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/github-runner/github-runner.env
+
+[Service]
+EnvironmentFile=/etc/github-runner/github-runner.env
+StateDirectory=github-runner/%i
+ExecStart=/usr/libexec/github-runner %i
+ExecStopPost=/usr/libexec/github-runner %i remove
+SuccessExitStatus=143
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

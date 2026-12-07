@@ -1,0 +1,24 @@
+#!/bin/bash
+# Runs inside a job's container: starts its Docker daemon, then the runner for
+# one job as the runner user, as on GitHub's hosted runners.
+set -uo pipefail
+
+# Move this cgroup's processes into a leaf so dockerd can delegate controllers,
+# as docker:dind does.
+mkdir -p /sys/fs/cgroup/init
+xargs -rn1 </sys/fs/cgroup/cgroup.procs >/sys/fs/cgroup/init/cgroup.procs 2>/dev/null
+sed -e 's/ / +/g' -e 's/^/+/' </sys/fs/cgroup/cgroup.controllers >/sys/fs/cgroup/cgroup.subtree_control
+
+dockerd >/var/log/dockerd.log 2>&1 &
+until docker info >/dev/null 2>&1; do
+	kill -0 $! || { cat /var/log/dockerd.log; exit 1; }
+	sleep 0.1
+done
+
+export ImageOS=ubuntu24 DEBIAN_FRONTEND=noninteractive RUNNER_MANUALLY_TRAP_SIG=1 RUNNER_TOOL_CACHE=/opt/hostedtoolcache
+cd /home/runner
+runuser -u runner -- ./run.sh --jitconfig "$1"
+status=$?
+kill %1
+wait
+exit $status
