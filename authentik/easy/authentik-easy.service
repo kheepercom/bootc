@@ -1,13 +1,13 @@
 [Unit]
-Description=Configure Keycloak for this host's public IP
+Description=Configure authentik for this host's public IP
 Wants=network-online.target
 After=network-online.target postgresql.service
-ConditionPathExists=!/etc/keycloak/keycloak.conf
+ConditionPathExists=!/etc/authentik/authentik.env
 StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
-ExecStart=/usr/libexec/keycloak-easy-setup
+ExecStart=/usr/libexec/authentik-easy-setup
 Restart=on-failure
 RestartSec=10
 

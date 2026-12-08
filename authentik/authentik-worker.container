@@ -1,0 +1,21 @@
+[Unit]
+Description=authentik worker
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/authentik/authentik.env
+
+[Container]
+Image=@IMAGE@
+ContainerName=authentik-worker
+Exec=worker
+Network=host
+EnvironmentFile=/etc/authentik/authentik.env
+Environment=AUTHENTIK_LISTEN__HTTP=127.0.0.1:9001 AUTHENTIK_LISTEN__METRICS=127.0.0.1:9301
+Volume=/var/lib/authentik:/data:z
+ShmSize=512m
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

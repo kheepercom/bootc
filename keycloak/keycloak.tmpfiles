@@ -1,2 +1,0 @@
-d /var/lib/keycloak 0750 keycloak keycloak -
-Z /etc/keycloak ~0750 root keycloak -

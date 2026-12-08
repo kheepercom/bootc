@@ -1,0 +1,11 @@
+FROM us.kheeper.com/bootc/authentik:2026.11
+
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/postgresql/install
+
+COPY --chmod=0755 authentik-easy-setup /usr/libexec/
+COPY authentik-easy.service /usr/lib/systemd/system/
+COPY postgresql.conf /usr/lib/systemd/system/authentik-server.service.d/postgresql.conf
+COPY postgresql.conf /usr/lib/systemd/system/authentik-worker.service.d/postgresql.conf
+RUN systemctl enable authentik-easy
+
+RUN bootc container lint

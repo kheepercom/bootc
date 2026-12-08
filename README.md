@@ -5,11 +5,11 @@ Bootable OS images for open source software, rebuilt nightly, updated automatica
 | Image | |
 | ----- | - |
 | [server](server) | Minimal Fedora server the others build on |
+| [authentik](authentik) ([easy](authentik/easy)) | Identity provider |
 | [forgejo](forgejo) ([easy](forgejo/easy), [runner](forgejo/runner)) | Git forge and Actions runner |
 | [github-runner](github-runner) | GitHub Actions runner |
 | [grafana](grafana) ([easy](grafana/easy)) | Dashboards |
 | [headscale](headscale) ([easy](headscale/easy)) | Tailscale control server |
-| [keycloak](keycloak) ([easy](keycloak/easy)) | Identity provider |
 | [pihole](pihole) | DNS sinkhole |
 | [postgres](postgres) ([easy](postgres/easy)) | PostgreSQL |
 | [vaultwarden](vaultwarden) ([easy](vaultwarden/easy)) | Bitwarden-compatible password manager |

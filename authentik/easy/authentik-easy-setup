@@ -1,0 +1,40 @@
+#!/bin/bash
+# Creates authentik's database and a config serving https://<public IP>, through
+# Caddy with a Let's Encrypt IP certificate, with a password and API token for
+# akadmin, then starts authentik.
+set -euo pipefail
+
+ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
+config=/etc/authentik/authentik.env
+random() { head -c "$1" /dev/urandom | base64 | tr -d '/+='; }
+db=$(random 24)
+
+runuser -u postgres -- psql -v ON_ERROR_STOP=1 -q <<SQL
+SELECT 'CREATE ROLE authentik LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authentik')\gexec
+ALTER ROLE authentik PASSWORD '$db';
+SELECT 'CREATE DATABASE authentik OWNER authentik' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'authentik')\gexec
+SQL
+
+install -d -m 0700 /etc/authentik
+install -m 0600 /dev/null "$config.tmp"
+cat >"$config.tmp" <<CONF
+AUTHENTIK_WEB__BASE_URL=https://${ip}
+AUTHENTIK_SECRET_KEY=$(random 48)
+AUTHENTIK_POSTGRESQL__HOST=localhost
+AUTHENTIK_POSTGRESQL__NAME=authentik
+AUTHENTIK_POSTGRESQL__USER=authentik
+AUTHENTIK_POSTGRESQL__PASSWORD=${db}
+AUTHENTIK_BOOTSTRAP_PASSWORD=$(random 24)
+AUTHENTIK_BOOTSTRAP_TOKEN=$(random 48)
+CONF
+mv "$config.tmp" "$config"
+
+cat >/etc/caddy/Caddyfile.d/authentik.caddyfile <<CADDY
+${ip} {
+	import ip-cert
+	reverse_proxy 127.0.0.1:9000
+}
+CADDY
+echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/authentik.options
+systemctl reload-or-restart --no-block caddy
+systemctl start --no-block authentik-server authentik-worker

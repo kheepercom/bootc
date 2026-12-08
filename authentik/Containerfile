@@ -1,0 +1,14 @@
+FROM us.kheeper.com/bootc/server:45
+
+# bootc pulls the container image before rebooting into an update, so authentik
+# comes back without waiting on GitHub's registry.
+ARG VERSION=2026.11.0
+ARG DIGEST=sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398
+COPY authentik-server.container authentik-worker.container /usr/share/containers/systemd/
+RUN sed -i "s|@IMAGE@|ghcr.io/goauthentik/server@${DIGEST}|" /usr/share/containers/systemd/authentik-*.container \
+	&& ln -s /usr/share/containers/systemd/authentik-server.container /usr/lib/bootc/bound-images.d/authentik.container
+
+COPY authentik.tmpfiles /usr/lib/tmpfiles.d/authentik.conf
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install
+
+RUN bootc container lint

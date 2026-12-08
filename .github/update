@@ -68,18 +68,12 @@ if [ "$new" != "$old" ]; then
 	bump github-runner "$old" "$new"
 fi
 
-# Keycloak publishes only a sha1, so pin the sha256 of a tarball that matches it.
-old=$(var VERSION keycloak/Containerfile)
-new=$(github keycloak/keycloak)
+old=$(var VERSION authentik/Containerfile)
+new=$(github goauthentik/authentik) new=${new#version/}
 if [ "$new" != "$old" ]; then
-	url="https://github.com/keycloak/keycloak/releases/download/$new/keycloak-$new.tar.gz"
-	tmp=$(mktemp)
-	curl -fsSLo "$tmp" "$url"
-	echo "$(curl -fsSL "$url.sha1")  $tmp" | sha1sum -c --quiet
-	sum=$(sha256sum "$tmp" | cut -d' ' -f1)
-	rm "$tmp"
-	setvar SHA256 "$sum" keycloak/Containerfile
-	bump keycloak "$old" "$new"
+	digest=$(skopeo inspect --format '{{.Digest}}' "docker://ghcr.io/goauthentik/server:$new")
+	setvar DIGEST "$digest" authentik/Containerfile
+	bump authentik "$old" "$new"
 fi
 
 old=$(var VERSION pihole/Containerfile)

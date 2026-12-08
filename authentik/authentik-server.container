@@ -1,0 +1,21 @@
+[Unit]
+Description=authentik server
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/authentik/authentik.env
+
+[Container]
+Image=@IMAGE@
+ContainerName=authentik-server
+Exec=server
+Network=host
+EnvironmentFile=/etc/authentik/authentik.env
+Environment=AUTHENTIK_LISTEN__HTTP=127.0.0.1:9000 AUTHENTIK_LISTEN__HTTPS=127.0.0.1:9443 AUTHENTIK_LISTEN__METRICS=127.0.0.1:9300
+Volume=/var/lib/authentik:/data:z
+ShmSize=512m
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
