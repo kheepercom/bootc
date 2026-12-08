@@ -12,6 +12,7 @@ Bootable OS images for open source software, rebuilt nightly, updated automatica
 | [headscale](headscale) ([easy](headscale/easy)) | Tailscale control server |
 | [pihole](pihole) | DNS sinkhole |
 | [postgres](postgres) ([easy](postgres/easy)) | PostgreSQL |
+| [rustfs](rustfs) ([easy](rustfs/easy)) | S3-compatible object storage |
 | [vaultwarden](vaultwarden) ([easy](vaultwarden/easy)) | Bitwarden-compatible password manager |
 
 The easy images configure themselves on first boot to serve the host's public IP with a Let's Encrypt IP certificate, for getting started without a domain name.

@@ -1,0 +1,7 @@
+FROM us.kheeper.com/bootc/rustfs:1
+
+COPY --chmod=0755 rustfs-easy-setup /usr/libexec/
+COPY rustfs-easy.service /usr/lib/systemd/system/
+RUN systemctl enable rustfs-easy
+
+RUN bootc container lint

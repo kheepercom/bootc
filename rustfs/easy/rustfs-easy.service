@@ -1,0 +1,15 @@
+[Unit]
+Description=Configure RustFS for this host's public IP
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/etc/rustfs/rustfs.env
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/rustfs-easy-setup
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -84,6 +84,14 @@ if [ "$new" != "$old" ]; then
 	bump pihole "$old" "$new"
 fi
 
+old=$(var VERSION rustfs/Containerfile)
+new=$(github rustfs/rustfs)
+if [ "$new" != "$old" ]; then
+	sum=$(checksum "https://github.com/rustfs/rustfs/releases/download/$new/SHA256SUMS" "rustfs-linux-x86_64-gnu-v$new.zip")
+	setvar SHA256 "$sum" rustfs/Containerfile
+	bump rustfs "$old" "$new"
+fi
+
 old=$(var VERSION vaultwarden/Containerfile)
 new=$(github dani-garcia/vaultwarden)
 if [ "$new" != "$old" ]; then

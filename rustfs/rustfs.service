@@ -1,0 +1,48 @@
+[Unit]
+Description=RustFS object storage
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/rustfs/rustfs.env
+
+[Service]
+Type=notify
+NotifyAccess=main
+DynamicUser=yes
+Environment=RUSTFS_VOLUMES=/var/lib/rustfs RUSTFS_ADDRESS=127.0.0.1:9000 RUSTFS_CONSOLE_ADDRESS=127.0.0.1:9001 RUSTFS_OBS_LOG_STDOUT_ENABLED=true
+EnvironmentFile=/etc/rustfs/rustfs.env
+ExecStart=/usr/bin/rustfs server
+Restart=always
+RestartSec=5
+TimeoutStartSec=120
+TimeoutStopSec=45
+LimitNOFILE=1048576
+
+StateDirectory=rustfs
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/rustfs
+
+CapabilityBoundingSet=
+LockPersonality=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
