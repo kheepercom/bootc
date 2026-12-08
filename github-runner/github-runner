@@ -4,7 +4,8 @@
 # "remove", unregisters the slot's runner, so GitHub doesn't hand a job to one
 # a stop cut off, and deletes its disk.
 set -euo pipefail
-: "${URL:?}" "${TOKEN:?}"
+: "${URL:?}"
+[ -n "${TOKEN:-}" ] || TOKEN=$(cat "${TOKEN_FILE:?TOKEN or TOKEN_FILE is required}")
 
 path=${URL#https://github.com/}
 case $path in */*) api=repos/$path ;; *) api=orgs/$path ;; esac
@@ -13,7 +14,7 @@ dir=/var/lib/github-runner
 disk=$dir/jobs/$1.qcow2
 
 if [ "${2:-}" = remove ]; then
-	gh "$(cat "$dir/jobs/$1.id")" -X DELETE 2>/dev/null || true
+	gh "$(cat "$dir/jobs/$1.id" 2>/dev/null)" -X DELETE 2>/dev/null || true
 	rm -f "$disk" "$dir/jobs/$1.id"
 	exit
 fi

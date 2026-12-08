@@ -16,6 +16,7 @@ RUN mkdir /usr/share/github-runner \
 COPY source.pkr.hcl provisioner.pkr.hcl guest-setup /usr/share/github-runner/
 COPY github-runner github-runner-image github-runner-disk /usr/libexec/
 COPY github-runner@.service github-runner-image.service github-runner-disk.service /usr/lib/systemd/system/
+COPY github-runner-generator /usr/lib/systemd/system-generators/
 RUN mkdir -m 0700 /etc/github-runner \
 	&& systemctl enable github-runner-image
 

@@ -10,13 +10,12 @@ It runs on bare metal: each job is a KVM virtual machine.
 Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image.
 
 Runners will not start until `/etc/github-runner/github-runner.env` exists.
-Each enabled `github-runner@<n>` runs one job at a time, so enable as many as the host should run at once:
+Each `github-runner@<n>` runs one job at a time, and `RUNNERS` says how many the host runs at once:
 
 ```Containerfile
 FROM us.kheeper.com/bootc/github-runner:2
 
 COPY github-runner.env /etc/github-runner/github-runner.env
-RUN systemctl enable github-runner@1 github-runner@2 github-runner@3
 
 # Add a user with an SSH authorized key, etc...
 ```
@@ -24,6 +23,7 @@ RUN systemctl enable github-runner@1 github-runner@2 github-runner@3
 ```sh
 URL=https://github.com/my-org
 TOKEN=github_pat_...
+RUNNERS=3
 # Optional labels, added to self-hosted, linux and x64.
 LABELS=big
 # Optional size of each job's VM, 4 vCPUs and 8G by default.
@@ -33,6 +33,7 @@ MEMORY=8G
 
 `URL` is an organization or a repository.
 `TOKEN` is a fine-grained personal access token with the organization's **Self-hosted runners** read and write permission, or the repository's **Administration** read and write permission (a classic token needs `admin:org` or `repo`).
+In place of `TOKEN`, `TOKEN_FILE` can name a file holding it, such as a [systemd credential](https://systemd.io/CREDENTIALS/) in `%d`.
 
 Jobs with `runs-on: self-hosted`, or any of the runner's labels, then run here.
 
@@ -62,7 +63,7 @@ The runner itself comes from this image (checksum pinned) on a read-only disk, s
 The host registers a [just-in-time runner](https://docs.github.com/en/rest/actions/self-hosted-runners#create-configuration-for-a-just-in-time-runner-for-an-organization) for each job, so the token never reaches a VM, and unregisters it if the job's VM is stopped.
 The runner's output shows up in `sudo journalctl -u 'github-runner@*'`.
 
-A VM's memory isn't reserved up front, and freed memory goes back to the host, but enable no more runners than the host could hold at `MEMORY` each, plus 16G while a runner image builds.
+A VM's memory isn't reserved up front, and freed memory goes back to the host, but set `RUNNERS` no higher than the host could hold at `MEMORY` each, plus 16G while a runner image builds.
 
 VMs use user-mode networking, so they can't reach each other.
 No ports are opened: runners only connect out to GitHub.

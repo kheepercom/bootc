@@ -1,0 +1,12 @@
+FROM us.kheeper.com/bootc/github-runner:2
+
+# Kheeper renders the env file from the config, and ships the token as an
+# encrypted credential that only the runners can open.
+COPY runner.json /etc/kheeper/schema.d/runner.json
+COPY github-runner.env.khtmpl /etc/github-runner/github-runner.env.khtmpl
+COPY kheeper.conf /usr/lib/systemd/system/github-runner@.service.d/kheeper.conf
+
+# Kheeper upgrades the host to each release.
+RUN systemctl mask bootc-fetch-apply-updates.timer bootc-fetch-apply-updates.service
+
+RUN bootc container lint

@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "title": "GitHub Actions runner",
+  "properties": {
+    "url": {
+      "type": "string",
+      "title": "GitHub URL",
+      "description": "The organization or repository the runners join, like https://github.com/my-org.",
+      "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$"
+    },
+    "token": {
+      "type": "string",
+      "title": "Token",
+      "kheeper.secret": true,
+      "minLength": 1,
+      "description": "A fine-grained personal access token with the organization's Self-hosted runners read and write permission, or the repository's Administration read and write permission."
+    },
+    "runners": {
+      "type": "integer",
+      "title": "Runners",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 3,
+      "description": "How many jobs run at once, each in its own VM."
+    },
+    "labels": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+      "default": [],
+      "description": "Labels added to self-hosted, linux and x64."
+    },
+    "cpus": {
+      "type": "integer",
+      "title": "vCPUs per job",
+      "minimum": 1,
+      "default": 4
+    },
+    "memory": {
+      "type": "integer",
+      "title": "Memory per job (GB)",
+      "minimum": 1,
+      "default": 8
+    }
+  },
+  "required": ["url", "token"],
+  "additionalProperties": false
+}

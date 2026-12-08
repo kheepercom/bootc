@@ -1,0 +1,8 @@
+#!/bin/sh
+# Enables as many github-runner@ instances as RUNNERS in github-runner.env says.
+n=$(sed -n 's/^RUNNERS=\([0-9]*\)$/\1/p' /etc/github-runner/github-runner.env 2>/dev/null)
+[ -n "$n" ] || exit 0
+mkdir -p "$1/multi-user.target.wants"
+for i in $(seq "$n"); do
+	ln -sf /usr/lib/systemd/system/github-runner@.service "$1/multi-user.target.wants/github-runner@$i.service"
+done
