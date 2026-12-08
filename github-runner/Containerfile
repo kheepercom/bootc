@@ -1,18 +1,22 @@
-# Jobs run in upstream's own runner image, plus iptables for the Docker daemon
-# each job gets.
-ARG VERSION=2.338.2
-ARG DIGEST=sha256:6d0b2d80d80f143f77dcb676e50920100bbb547e39e883454d57f45ab8c31300
-FROM ghcr.io/actions/actions-runner@${DIGEST} AS job
-USER root
-RUN apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends iptables \
-	&& rm -rf /var/lib/apt/lists/*
-COPY github-runner-job /usr/local/bin/
-
 FROM us.kheeper.com/bootc/server:45
 
-COPY --from=job / /usr/lib/github-runner/rootfs/
-COPY github-runner /usr/libexec/
-COPY github-runner@.service /usr/lib/systemd/system/
-RUN mkdir -m 0700 /etc/github-runner
+RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y qemu-kvm-core qemu-img passt xorriso unzip \
+	&& rm -rf /var/lib/dnf /var/log/* /var/cache/ldconfig /run/dnf
+
+# Each job boots a VM of GitHub's own runner image, which the host builds on
+# first boot, and unpacks the runner from this image's tarball on a read-only
+# disk.
+ARG VERSION=2.338.2
+ARG SHA256=baebf204307bac6193480852732f0aba2ae97b6c5597c244f4d5558390147c40
+RUN mkdir /usr/share/github-runner \
+	&& curl -fsSLo /usr/share/github-runner/actions-runner.tar.gz https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-x64-${VERSION}.tar.gz \
+	&& echo "${SHA256}  /usr/share/github-runner/actions-runner.tar.gz" | sha256sum -c \
+	&& gunzip /usr/share/github-runner/actions-runner.tar.gz
+
+COPY source.pkr.hcl provisioner.pkr.hcl guest-setup /usr/share/github-runner/
+COPY github-runner github-runner-image github-runner-disk /usr/libexec/
+COPY github-runner@.service github-runner-image.service github-runner-disk.service /usr/lib/systemd/system/
+RUN mkdir -m 0700 /etc/github-runner \
+	&& systemctl enable github-runner-image
 
 RUN bootc container lint

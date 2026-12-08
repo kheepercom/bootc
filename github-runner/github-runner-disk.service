@@ -1,0 +1,8 @@
+[Unit]
+Description=Filesystem for GitHub Actions runner images and job disks
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/github-runner-disk

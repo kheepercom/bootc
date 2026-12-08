@@ -1,0 +1,50 @@
+#!/bin/bash
+# Last step of the runner image build. Sets the image up to boot, run one job
+# as the runner user, as on GitHub's hosted runners, and power off.
+set -euxo pipefail
+
+useradd -m -u 1001 -s /bin/bash -G adm,users,systemd-journal,docker runner
+echo 'runner ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/runner
+chmod 0440 /etc/sudoers.d/runner
+for f in /opt/post-generation/*.sh; do bash "$f"; done
+
+# Jobs boot without cloud-init, which configured the build's NIC by MAC.
+touch /etc/cloud/cloud-init.disabled
+rm -f /etc/netplan/50-cloud-init.yaml
+cat >/etc/netplan/90-github-runner.yaml <<'YAML'
+network:
+  version: 2
+  ethernets:
+    all:
+      match:
+        name: en*
+      dhcp4: true
+YAML
+chmod 0600 /etc/netplan/90-github-runner.yaml
+
+# The host attaches the runner as a tarball on a read-only disk, passes the
+# job's just-in-time config as a credential, and reads the runner's output from
+# a virtio serial port.
+cat >/etc/systemd/system/github-runner.service <<'UNIT'
+[Unit]
+Description=GitHub Actions runner for one job
+Wants=network-online.target
+After=network-online.target docker.service dev-virtio\x2dports-github\x2drunner.device dev-disk-by\x2did-virtio\x2dactions\x2drunner.device
+Requires=dev-virtio\x2dports-github\x2drunner.device dev-disk-by\x2did-virtio\x2dactions\x2drunner.device
+
+[Service]
+User=runner
+EnvironmentFile=/etc/environment
+ImportCredential=github-runner.jit
+StandardOutput=file:/dev/virtio-ports/github-runner
+StandardError=inherit
+ExecStartPre=+/bin/sh -c 'mkdir ~runner/actions-runner && tar -x -C ~runner/actions-runner </dev/disk/by-id/virtio-actions-runner && chown -R runner: ~runner/actions-runner'
+ExecStart=/bin/bash -c 'cd ~/actions-runner && exec ./run.sh --jitconfig "$(<"$CREDENTIALS_DIRECTORY/github-runner.jit")"'
+ExecStopPost=+/usr/bin/systemctl --no-block poweroff
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl enable github-runner.service
+
+truncate -s 0 /etc/machine-id

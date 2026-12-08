@@ -1,0 +1,24 @@
+#!/bin/bash
+# Keeps runner images and job disks on their own filesystem: the one labelled
+# gh-runner, or else a new one on the first NVMe disk with no partitions or
+# signatures. Without either they stay on /var.
+set -euo pipefail
+dir=/var/lib/github-runner
+label=/dev/disk/by-label/gh-runner
+
+if [ ! -e $label ]; then
+	for d in /sys/block/nvme*n*; do
+		dev=/dev/${d##*/}
+		if ! ls -d "$d/${d##*/}"p* &>/dev/null && ! blkid -p "$dev" &>/dev/null; then
+			mkfs.xfs -q -L gh-runner "$dev"
+			udevadm settle
+			break
+		fi
+	done
+fi
+
+mkdir -p $dir
+if [ -e $label ] && ! mountpoint -q $dir; then
+	mount $label $dir
+	restorecon -R $dir
+fi

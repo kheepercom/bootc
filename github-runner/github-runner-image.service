@@ -1,0 +1,16 @@
+[Unit]
+Description=Build the GitHub Actions runner image
+Documentation=https://github.com/kheepercom/bootc/tree/main/github-runner
+Wants=network-online.target
+After=network-online.target github-runner-disk.service
+Requires=github-runner-disk.service
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/github-runner-image
+Nice=10
+Restart=on-failure
+RestartSec=15min
+
+[Install]
+WantedBy=multi-user.target

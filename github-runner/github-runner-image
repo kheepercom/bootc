@@ -1,0 +1,51 @@
+#!/bin/bash
+# Builds the Ubuntu 26.04 image that jobs boot from the pinned commit of
+# GitHub's runner-images, with Packer and QEMU in place of Azure or AWS, unless
+# it's built already. Jobs that start after it's done use it.
+set -euo pipefail
+
+RUNNER_IMAGES=b156114bdc9865a117eca4e253d7e3f13d8a71a2
+RUNNER_IMAGES_SHA256=d995e5fa9d9879522ee679e6857128d8f58d81ca05a4157b175e6b6003b78d92
+PACKER_VERSION=1.16.3
+PACKER_SHA256=9d625866a239583652e6ea210234abfd6416a27459cd482e5a03a845b9726d6c
+QEMU_PLUGIN_VERSION=1.1.8
+
+dir=/var/lib/github-runner
+version=${RUNNER_IMAGES:0:12}
+[ "$(readlink $dir/images/current 2>/dev/null)" != "$version.qcow2" ] || exit 0
+
+build=$dir/build
+rm -rf $build
+mkdir -p $build/tmp $build/src $dir/images
+cd $build
+export CHECKPOINT_DISABLE=1 PACKER_PLUGIN_PATH=$build/plugins PACKER_CACHE_DIR=$build/cache TMPDIR=$build/tmp
+
+# Packer's license allows this host's own use but not shipping it in the image.
+curl -fsSLo packer.zip "https://releases.hashicorp.com/packer/$PACKER_VERSION/packer_${PACKER_VERSION}_linux_amd64.zip"
+echo "$PACKER_SHA256  packer.zip" | sha256sum -c
+unzip -q packer.zip packer
+./packer plugins install github.com/hashicorp/qemu "v$QEMU_PLUGIN_VERSION"
+
+curl -fsSLo src.tar.gz "https://github.com/actions/runner-images/archive/$RUNNER_IMAGES.tar.gz"
+echo "$RUNNER_IMAGES_SHA256  src.tar.gz" | sha256sum -c
+tar -xzf src.tar.gz -C src --strip-components 1
+
+# Swap the template's cloud sources for QEMU's and add a last step that sets
+# the image up to run one job per boot.
+t=src/images/ubuntu/templates
+b=$t/build.ubuntu-26_04.pkr.hcl
+find $t -name '*.pkr.hcl' ! -path "$b" ! -name locals.ubuntu.pkr.hcl ! -name variable.ubuntu.pkr.hcl -delete
+cp /usr/share/github-runner/source.pkr.hcl $t/
+sed -i 's/^  sources = .*/  sources = ["source.qemu.image"]/' $b
+[ "$(tail -n1 $b)" = "}" ]
+sed -i '$d' $b
+cat /usr/share/github-runner/provisioner.pkr.hcl - <<<"}" >>$b
+
+./packer build -color=false -var image_os=ubuntu26 -var "image_version=$version" \
+	-var "cpus=$(nproc)" -var "password=$(head -c 24 /dev/urandom | base64)" $t
+
+mv output/image.qcow2 $dir/images/$version.qcow2
+ln -sfn $version.qcow2 $dir/images/next
+mv -T $dir/images/next $dir/images/current
+find $dir/images -name '*.qcow2' ! -name $version.qcow2 -delete
+rm -rf $build

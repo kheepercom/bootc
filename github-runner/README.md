@@ -1,12 +1,13 @@
 # github-runner
 
-[GitHub Actions runner](https://docs.github.com/en/actions/hosting-your-own-runners) operating system image on a [minimal Fedora server](../server), running each job in a fresh container of GitHub's own runner image with its own Docker daemon.
+[GitHub Actions runner](https://docs.github.com/en/actions/hosting-your-own-runners) operating system image on a [minimal Fedora server](../server), running each job in a fresh VM of the same Ubuntu image GitHub's hosted runners use.
 
 [Tags](https://kheeper.com/bootc/github-runner)
 
 ## Launch
 
-Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image on your preferred cloud or bare metal platform.
+It runs on bare metal: each job is a KVM virtual machine.
+Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image.
 
 Runners will not start until `/etc/github-runner/github-runner.env` exists.
 Each enabled `github-runner@<n>` runs one job at a time, so enable as many as the host should run at once:
@@ -15,7 +16,7 @@ Each enabled `github-runner@<n>` runs one job at a time, so enable as many as th
 FROM us.kheeper.com/bootc/github-runner:2
 
 COPY github-runner.env /etc/github-runner/github-runner.env
-RUN systemctl enable github-runner@1 github-runner@2 github-runner@3 github-runner@4
+RUN systemctl enable github-runner@1 github-runner@2 github-runner@3
 
 # Add a user with an SSH authorized key, etc...
 ```
@@ -25,6 +26,9 @@ URL=https://github.com/my-org
 TOKEN=github_pat_...
 # Optional labels, added to self-hosted, linux and x64.
 LABELS=big
+# Optional size of each job's VM, 4 vCPUs and 8G by default.
+CPUS=4
+MEMORY=8G
 ```
 
 `URL` is an organization or a repository.
@@ -32,42 +36,34 @@ LABELS=big
 
 Jobs with `runs-on: self-hosted`, or any of the runner's labels, then run here.
 
-## Alternative Quick Start
+## The runner image
 
-As a quicker alternative to deriving an image, you can use a special image name to inject an admin user with your GitHub authorized_keys: `us.kheeper.com/bootc/gh/<user>/github-runner:2`.
+On first boot, `github-runner-image` builds the image jobs boot from a pinned commit of [actions/runner-images](https://github.com/actions/runner-images): the same Packer template and install scripts GitHub builds its hosted Ubuntu 26.04 (`ubuntu-latest`) image from, on Ubuntu's cloud image with QEMU in place of Azure.
+That takes about an hour and tens of gigabytes of downloads, and runners register with GitHub only once it's done; a failed build retries every 15 minutes.
+Follow it with `sudo journalctl -fu github-runner-image`.
 
-That injects the keys from `https://github.com/<user>.keys` into the image on pull.
-The image can be pulled without credentials.
+The pin moves to runner-images' latest commit when GitHub publishes a new Ubuntu 26.04 image, about weekly, and hosts then build it in the background and move jobs to it once it's done.
 
-Generate a script from https://kheeper.com/bootc-quickstart to launch on GCP, AWS or bare metal.
-For example, launching an instance on GCP looks like this, with your GitHub username in place of `<user>`.
+Packer's license allows this use but not shipping Packer in this image, so the build downloads it from HashiCorp.
 
-```sh
-gcloud compute instances create my-github-runner \
-  --image-project kheeper --image-family bootc-quickstart \
-  --machine-type c4-standard-8 \
-  --boot-disk-size 100GB \
-  --metadata 'bootc-image=us.kheeper.com/bootc/gh/<user>/github-runner:2'
-```
+## Disks
 
-Then you can `ssh admin@<IP>`, write /etc/github-runner/github-runner.env and start the runners:
-
-```sh
-sudo systemctl enable --now github-runner@{1..4}
-sudo journalctl -fu 'github-runner@*'
-```
+Runner images and job disks live in `/var/lib/github-runner`.
+If the host has an NVMe disk with no partitions and no filesystem, `github-runner-disk` formats it as XFS, labelled `gh-runner`, and mounts it there; otherwise they stay on `/var`.
+A build needs about 200GB free.
 
 ## Notes
 
-Each job runs in a new container whose root is an overlay on GitHub's official [runner image](https://github.com/actions/runner/pkgs/container/actions-runner) (Ubuntu 24.04, digest pinned, plus iptables and nightly Ubuntu updates).
-That image sits read-only in `/usr/lib/github-runner/rootfs` and updates with the OS; each job writes to its own layer under `/var`, which is gone when the job ends.
-As on GitHub's hosted runners, jobs run as `runner` with passwordless sudo and their own Docker daemon, but with few other tools: install what a job needs with apt or a `setup-*` action.
+Each job boots a new VM with its own copy-on-write disk over the runner image, which is deleted when the job ends.
+As on GitHub's hosted runners, jobs run as `runner` with passwordless sudo, Docker and the whole hosted toolset, and the VM powers off after one job.
 
-The host registers a [just-in-time runner](https://docs.github.com/en/rest/actions/self-hosted-runners#create-configuration-for-a-just-in-time-runner-for-an-organization) for each job, so the token never reaches a job and no runner registration outlives its job.
+The runner itself comes from this image (checksum pinned) on a read-only disk, so a runner update doesn't need a new runner image.
 
-For speed, each `github-runner@<n>` keeps its Docker images, build cache and tool cache (`/opt/hostedtoolcache`, filled by the `setup-*` actions) for its next job, in `/var/lib/github-runner/<n>`, and starts them over after a week.
+The host registers a [just-in-time runner](https://docs.github.com/en/rest/actions/self-hosted-runners#create-configuration-for-a-just-in-time-runner-for-an-organization) for each job, so the token never reaches a VM, and unregisters it if the job's VM is stopped.
+The runner's output shows up in `sudo journalctl -u 'github-runner@*'`.
 
-Job containers are privileged so that Docker works in them.
-Concurrent jobs don't share files, processes, networks or Docker daemons, but any job can take over the host with sudo, so run only your own workflows: don't use it for public repositories, where pull requests from forks can run jobs.
+A VM's memory isn't reserved up front, and freed memory goes back to the host, but enable no more runners than the host could hold at `MEMORY` each, plus 16G while a runner image builds.
 
+VMs use user-mode networking, so they can't reach each other.
 No ports are opened: runners only connect out to GitHub.
+Don't use it for public repositories, where pull requests from forks can run jobs.

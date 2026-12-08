@@ -61,11 +61,38 @@ if [ "$new" != "$old" ]; then
 fi
 
 old=$(var VERSION github-runner/Containerfile)
-new=$(skopeo list-tags docker://ghcr.io/actions/actions-runner | jq -r '.Tags[]' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+new=$(github actions/runner) new=${new#v}
 if [ "$new" != "$old" ]; then
-	digest=$(skopeo inspect --format '{{.Digest}}' "docker://ghcr.io/actions/actions-runner:$new")
-	setvar DIGEST "$digest" github-runner/Containerfile
+	sum=$(gh api "repos/actions/runner/releases/tags/v$new" --jq .body | sed -n 's/.*BEGIN SHA linux-x64 -->\([0-9a-f]*\)<.*/\1/p')
+	setvar SHA256 "$sum" github-runner/Containerfile
 	bump github-runner "$old" "$new"
+fi
+
+# github-runner hosts build the image jobs boot from runner-images' main branch,
+# on first boot and after an update moves it. Most of its install scripts fetch
+# the newest release of each tool, so a release tag's scripts fall behind, but
+# move only when GitHub publishes a new Ubuntu 26.04 image, about weekly.
+f=github-runner/github-runner-image
+pinned=$(gh api "repos/actions/runner-images/commits/$(var RUNNER_IMAGES $f)" --jq .commit.committer.date)
+released=$(gh api 'repos/actions/runner-images/releases?per_page=100' --jq '[.[] | select(.tag_name | startswith("ubuntu26/")) | select(.prerelease or .draft | not)][0].published_at')
+if [[ "$released" > "$pinned" ]]; then
+	new=$(gh api repos/actions/runner-images/commits/main --jq .sha)
+	setvar RUNNER_IMAGES_SHA256 "$(curl -fsSL "https://github.com/actions/runner-images/archive/$new.tar.gz" | sha256sum | cut -d' ' -f1)" $f
+	setvar RUNNER_IMAGES "$new" $f
+	git commit -qam "Update github-runner's runner image to ${new:0:12}"
+fi
+
+hashicorp() { curl -fsS "https://api.releases.hashicorp.com/v1/releases/$1/latest" | jq -r .version; }
+new=$(hashicorp packer)
+if [ "$(var PACKER_VERSION $f)" != "$new" ]; then
+	setvar PACKER_SHA256 "$(checksum "https://releases.hashicorp.com/packer/$new/packer_${new}_SHA256SUMS" "packer_${new}_linux_amd64.zip")" $f
+	setvar PACKER_VERSION "$new" $f
+	git commit -qam "Update Packer to $new"
+fi
+new=$(hashicorp packer-plugin-qemu)
+if [ "$(var QEMU_PLUGIN_VERSION $f)" != "$new" ]; then
+	setvar QEMU_PLUGIN_VERSION "$new" $f
+	git commit -qam "Update Packer's QEMU plugin to $new"
 fi
 
 old=$(var VERSION authentik/Containerfile)

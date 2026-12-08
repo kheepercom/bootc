@@ -1,35 +1,44 @@
 #!/bin/bash
-# Registers a just-in-time runner for one job and runs it in a fresh container
-# over the read-only job image. Slot $1's Docker data and tool cache carry over
-# to its next job, for a week. With "remove", unregisters the slot's runner, so
-# GitHub doesn't hand a job to one a stop cut off.
+# Once the runner image is built, registers a just-in-time runner for one job
+# and boots a VM for it on a throwaway copy-on-write disk over that image. With
+# "remove", unregisters the slot's runner, so GitHub doesn't hand a job to one
+# a stop cut off, and deletes its disk.
 set -euo pipefail
 : "${URL:?}" "${TOKEN:?}"
 
 path=${URL#https://github.com/}
 case $path in */*) api=repos/$path ;; *) api=orgs/$path ;; esac
 gh() { curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/$api/actions/runners/$1" "${@:2}"; }
-dir=/var/lib/github-runner/$1
+dir=/var/lib/github-runner
+disk=$dir/jobs/$1.qcow2
 
 if [ "${2:-}" = remove ]; then
-	gh "$(cat "$dir/id")" -X DELETE 2>/dev/null || true
+	gh "$(cat "$dir/jobs/$1.id")" -X DELETE 2>/dev/null || true
+	rm -f "$disk" "$dir/jobs/$1.id"
 	exit
 fi
 
-if [ -n "$(find "$dir/created" -mtime +6 2>/dev/null)" ]; then
-	rm -rf "${dir:?}"/*
+if [ ! -e $dir/images/current ]; then
+	echo "Waiting for github-runner-image to build the runner image"
+	until [ -e $dir/images/current ]; do sleep 10; done
 fi
-if [ ! -e "$dir/created" ]; then
-	install -d "$dir/docker"
-	install -d -o 1001 -g 1001 "$dir/toolcache"
-	touch "$dir/created"
-fi
+mkdir -p $dir/jobs
+qemu-img create -q -f qcow2 -F qcow2 -b "$(readlink -f $dir/images/current)" "$disk"
 
 body=$(jq -n --arg name "$(hostname)-$1-$(date +%s)" --arg labels "${LABELS:-}" \
-	'{name: $name, runner_group_id: 1, labels: (["self-hosted", "linux", "x64"] + ($labels | split(",") | map(select(. != ""))))}')
+	'{name: $name, runner_group_id: 1, work_folder: "/home/runner/work", labels: (["self-hosted", "linux", "x64"] + ($labels | split(",") | map(select(. != ""))))}')
 jit=$(gh generate-jitconfig -X POST -d "$body")
-jq -r .runner.id <<<"$jit" >"$dir/id"
+jq -r .runner.id <<<"$jit" >"$dir/jobs/$1.id"
 
-exec podman run --rm --replace --name "github-runner-$1" --privileged --init --log-driver=none \
-	-v "$dir/docker:/var/lib/docker" -v "$dir/toolcache:/opt/hostedtoolcache" \
-	--rootfs /usr/lib/github-runner/rootfs:O /usr/local/bin/github-runner-job "$(jq -r .encoded_jit_config <<<"$jit")"
+# The guest runs the job and powers off. The runner's output comes back on a
+# virtio serial port, through a pipe since QEMU can't open journald's socket.
+qemu-system-x86_64 -name "github-runner-$1" -nodefaults -display none \
+	-machine q35,accel=kvm -cpu host -smp "${CPUS:-4}" -m "${MEMORY:-8G}" \
+	-drive "if=none,id=disk,file=$disk,format=qcow2,cache=none,aio=native,discard=unmap" \
+	-device virtio-scsi-pci -device scsi-hd,drive=disk,bootindex=0 \
+	-drive if=none,id=runner,file=/usr/share/github-runner/actions-runner.tar,format=raw,readonly=on \
+	-device virtio-blk-pci,drive=runner,serial=actions-runner \
+	-netdev passt,id=net -device virtio-net-pci,netdev=net \
+	-device virtio-rng-pci -device virtio-balloon-pci,free-page-reporting=on \
+	-device virtio-serial -chardev file,id=log,path=/dev/stdout -device virtserialport,chardev=log,name=github-runner \
+	-smbios "type=11,value=io.systemd.credential:github-runner.jit=$(jq -r .encoded_jit_config <<<"$jit")" | cat
