@@ -1,0 +1,41 @@
+[Unit]
+Description=VictoriaMetrics
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+DynamicUser=true
+StateDirectory=victoria-metrics
+Environment=RETENTION=30d
+EnvironmentFile=-/etc/victoria-metrics/victoria-metrics.env
+ExecStart=/usr/bin/victoria-metrics \
+	-httpListenAddr=127.0.0.1:8428 \
+	-storageDataPath=/var/lib/victoria-metrics \
+	-retentionPeriod=${RETENTION} \
+	-promscrape.config=/etc/victoria-metrics/scrape.yml \
+	-promscrape.configCheckInterval=30s
+Restart=on-failure
+
+CapabilityBoundingSet=
+LockPersonality=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @resources mincore
+SystemCallFilter=~@privileged
+
+[Install]
+WantedBy=multi-user.target

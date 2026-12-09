@@ -1,0 +1,32 @@
+FROM us.kheeper.com/bootc/grafana:13
+
+ARG VM_VERSION=1.158.0
+ARG VM_SHA256=e79ed8a7f4c83d5ec11f14e701120ed79d6724a8d613b82c3bcc1505edb0c311
+RUN curl -fsSLo /tmp/vm.tar.gz https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v${VM_VERSION}/victoria-metrics-linux-amd64-v${VM_VERSION}.tar.gz \
+	&& echo "${VM_SHA256}  /tmp/vm.tar.gz" | sha256sum -c \
+	&& tar -xzf /tmp/vm.tar.gz -C /tmp victoria-metrics-prod \
+	&& install -m 0755 /tmp/victoria-metrics-prod /usr/bin/victoria-metrics \
+	&& rm /tmp/vm.tar.gz /tmp/victoria-metrics-prod
+
+ARG NODE_EXPORTER_VERSION=1.13.1
+ARG NODE_EXPORTER_SHA256=5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477
+RUN curl -fsSLo /tmp/ne.tar.gz https://github.com/prometheus/node_exporter/releases/download/v${NODE_EXPORTER_VERSION}/node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64.tar.gz \
+	&& echo "${NODE_EXPORTER_SHA256}  /tmp/ne.tar.gz" | sha256sum -c \
+	&& tar -xzf /tmp/ne.tar.gz -C /usr/bin --strip-components=1 node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64/node_exporter \
+	&& rm /tmp/ne.tar.gz
+
+# Kheeper renders Grafana's config, its Caddy site and the scrape config from
+# the server's config, and ships the admin password as an encrypted credential.
+COPY grafana.json /etc/kheeper/schema.d/grafana.json
+COPY grafana.ini.khtmpl /etc/grafana/grafana.ini.khtmpl
+COPY grafana.caddyfile.khtmpl /etc/caddy/Caddyfile.d/grafana.caddyfile.khtmpl
+COPY scrape.yml.khtmpl victoria-metrics.env.khtmpl /etc/victoria-metrics/
+COPY provisioning/ /etc/grafana/provisioning/
+COPY dashboards/ /etc/grafana/dashboards/
+COPY kheeper.conf /usr/lib/systemd/system/grafana.service.d/kheeper.conf
+COPY victoria-metrics.service node-exporter.service /usr/lib/systemd/system/
+RUN systemctl enable victoria-metrics node-exporter
+
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/kheeper/install
+
+RUN bootc container lint

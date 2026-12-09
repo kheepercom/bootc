@@ -1,0 +1,32 @@
+[Unit]
+Description=Prometheus node_exporter
+
+[Service]
+DynamicUser=true
+ExecStart=/usr/bin/node_exporter --web.listen-address=127.0.0.1:9100
+Restart=on-failure
+
+CapabilityBoundingSet=
+LockPersonality=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+# timex reads the clock's sync state with adjtimex, which can't set it
+# without CAP_SYS_TIME.
+SystemCallFilter=adjtimex
+
+[Install]
+WantedBy=multi-user.target

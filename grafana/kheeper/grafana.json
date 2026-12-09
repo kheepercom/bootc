@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "title": "Grafana",
+  "properties": {
+    "domain": {
+      "type": "string",
+      "title": "Domain",
+      "kheeper.fqdn": true,
+      "pattern": "^([A-Za-z0-9-]+\\.)+[A-Za-z]{2,}$",
+      "description": "Where Grafana is served over HTTPS, with a Let's Encrypt certificate. Point its DNS at the server first."
+    },
+    "admin_password": {
+      "type": "string",
+      "title": "Admin password",
+      "kheeper.secret": true,
+      "kheeper.generate": true,
+      "minLength": 12,
+      "description": "The password admin logs in with. Grafana is set back to it each time it starts, so change it here."
+    },
+    "targets": {
+      "type": "array",
+      "title": "Scrape targets",
+      "items": {"type": "string", "pattern": "^[A-Za-z0-9.-]+:[0-9]+$"},
+      "default": [],
+      "description": "Prometheus endpoints, as host:port, scraped over HTTP every 15 seconds. The server scrapes itself too."
+    },
+    "retention": {
+      "type": "integer",
+      "title": "Retention (days)",
+      "minimum": 1,
+      "default": 30,
+      "description": "How long VictoriaMetrics keeps metrics."
+    }
+  },
+  "required": ["admin_password"],
+  "additionalProperties": false
+}
