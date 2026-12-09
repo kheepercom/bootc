@@ -1,7 +1,7 @@
 #!/bin/bash
 # Writes a config serving Grafana at https://<public IP>, through Caddy with a
-# Let's Encrypt IP certificate, with a random admin password and secret key,
-# then starts it.
+# Let's Encrypt IP certificate, with a random admin password, secret key and
+# push token, then starts it.
 set -euo pipefail
 
 ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
@@ -21,10 +21,15 @@ cookie_secure = true
 INI
 mv "$config.tmp" "$config"
 
+install -d -m 0700 /etc/credstore
+install -m 0600 /dev/null /etc/credstore/grafana.push_token
+head -c 24 /dev/urandom | base64 | tr -d '/+=' >/etc/credstore/grafana.push_token
+systemctl restart --no-block push-auth
+
 cat >/etc/caddy/Caddyfile.d/grafana.caddyfile <<CADDY
 ${ip} {
 	import ip-cert
-	reverse_proxy 127.0.0.1:3000
+	import /usr/share/caddy/grafana.caddy
 }
 CADDY
 echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/grafana.options

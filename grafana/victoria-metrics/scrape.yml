@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: victoria-metrics
+    static_configs:
+      - targets: ['127.0.0.1:8428']
+  - job_name: node
+    static_configs:
+      - targets: ['127.0.0.1:9100']
+  - job_name: loki
+    static_configs:
+      - targets: ['127.0.0.1:3100']
+  - job_name: tempo
+    static_configs:
+      - targets: ['127.0.0.1:3200']
+  # More targets, as file_sd JSON: [{"targets": ["host:port"], "labels": {"job": "name"}}]
+  - job_name: targets
+    file_sd_configs:
+      - files: ['/etc/victoria-metrics/scrape.d/*.json']

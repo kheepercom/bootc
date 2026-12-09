@@ -1,3 +1,14 @@
+FROM quay.io/fedora/fedora:45 AS build
+RUN --mount=type=cache,target=/var/cache/libdnf5 dnf -y install golang unzip
+COPY push-auth /src
+RUN cd /src && CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /push-auth .
+ARG LOKI_VERSION=3.7.11
+ARG LOKI_SHA256=85063c20203a7c1f24c2eaab3b057ae088a849118a1ee7828351785ce195af79
+RUN curl -fsSLo /tmp/loki.zip https://github.com/grafana/loki/releases/download/v${LOKI_VERSION}/loki-linux-amd64.zip \
+	&& echo "${LOKI_SHA256}  /tmp/loki.zip" | sha256sum -c \
+	&& unzip -q /tmp/loki.zip -d / \
+	&& mv /loki-linux-amd64 /loki
+
 FROM us.kheeper.com/bootc/server:45
 
 ARG VERSION=13.4.0
@@ -10,11 +21,44 @@ RUN curl -fsSLo /tmp/grafana.tar.gz https://dl.grafana.com/oss/release/grafana-$
 	&& mv /usr/lib/grafana/bin/grafana /usr/bin/grafana \
 	&& ln -s ../../../bin/grafana /usr/lib/grafana/bin/grafana
 
+ARG VM_VERSION=1.158.0
+ARG VM_SHA256=e79ed8a7f4c83d5ec11f14e701120ed79d6724a8d613b82c3bcc1505edb0c311
+RUN curl -fsSLo /tmp/vm.tar.gz https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v${VM_VERSION}/victoria-metrics-linux-amd64-v${VM_VERSION}.tar.gz \
+	&& echo "${VM_SHA256}  /tmp/vm.tar.gz" | sha256sum -c \
+	&& tar -xzf /tmp/vm.tar.gz -C /tmp victoria-metrics-prod \
+	&& install -m 0755 /tmp/victoria-metrics-prod /usr/bin/victoria-metrics \
+	&& rm /tmp/vm.tar.gz /tmp/victoria-metrics-prod
+
+ARG NODE_EXPORTER_VERSION=1.13.1
+ARG NODE_EXPORTER_SHA256=5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477
+RUN curl -fsSLo /tmp/ne.tar.gz https://github.com/prometheus/node_exporter/releases/download/v${NODE_EXPORTER_VERSION}/node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64.tar.gz \
+	&& echo "${NODE_EXPORTER_SHA256}  /tmp/ne.tar.gz" | sha256sum -c \
+	&& tar -xzf /tmp/ne.tar.gz -C /usr/bin --strip-components=1 node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64/node_exporter \
+	&& rm /tmp/ne.tar.gz
+
+ARG TEMPO_VERSION=3.1.1
+ARG TEMPO_SHA256=cc7efc370d2e5cfdf93792060da4ea9d6c2a3aae348ccc95cbaaaf3393e1d339
+RUN curl -fsSLo /tmp/tempo.tar.gz https://github.com/grafana/tempo/releases/download/v${TEMPO_VERSION}/tempo_${TEMPO_VERSION}_linux_amd64.tar.gz \
+	&& echo "${TEMPO_SHA256}  /tmp/tempo.tar.gz" | sha256sum -c \
+	&& tar -xzf /tmp/tempo.tar.gz -C /usr/bin tempo \
+	&& rm /tmp/tempo.tar.gz
+
+COPY --from=build /loki /usr/bin/loki
+COPY --from=build /push-auth /usr/libexec/push-auth
+COPY --chmod=0755 telemetry-disk /usr/libexec/
+
 COPY grafana.sysusers /usr/lib/sysusers.d/grafana.conf
+COPY telemetry.sysusers /usr/lib/sysusers.d/telemetry.conf
 COPY grafana.tmpfiles /usr/lib/tmpfiles.d/grafana.conf
-COPY grafana.service /usr/lib/systemd/system/grafana.service
+COPY grafana.service victoria-metrics.service node-exporter.service loki.service tempo.service push-auth.service telemetry-disk.service /usr/lib/systemd/system/
+COPY victoria-metrics/ /etc/victoria-metrics/
+COPY loki.yaml /etc/loki/loki.yaml
+COPY tempo.yaml /etc/tempo/tempo.yaml
+COPY provisioning/ /etc/grafana/provisioning/
+COPY dashboards/ /etc/grafana/dashboards/
+COPY grafana.caddy /usr/share/caddy/grafana.caddy
 RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install \
-	&& mkdir -p /etc/grafana/provisioning \
-	&& systemctl enable grafana
+	&& mkdir -p /etc/victoria-metrics/scrape.d \
+	&& systemctl enable grafana victoria-metrics node-exporter loki tempo push-auth telemetry-disk
 
 RUN bootc container lint

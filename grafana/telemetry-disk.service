@@ -1,0 +1,12 @@
+[Unit]
+Description=Filesystem for metrics, logs and traces
+After=local-fs.target systemd-sysusers.service
+Before=victoria-metrics.service loki.service tempo.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/libexec/telemetry-disk
+
+[Install]
+WantedBy=multi-user.target

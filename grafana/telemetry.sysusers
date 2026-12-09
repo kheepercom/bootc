@@ -1,0 +1,3 @@
+u victoria-metrics - "VictoriaMetrics" /var/lib/telemetry/victoria-metrics
+u loki - "Loki" /var/lib/telemetry/loki
+u tempo - "Tempo" /var/lib/telemetry/tempo

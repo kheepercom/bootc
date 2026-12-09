@@ -1,0 +1,1 @@
+[{"targets": {{ toJson .grafana.targets }}, "labels": {"job": "targets"}}]

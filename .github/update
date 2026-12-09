@@ -44,13 +44,14 @@ if [ "$new" != "$old" ]; then
 	bump grafana "$old" "$new"
 fi
 
-f=grafana/kheeper/Containerfile
+# grafana's monitoring stack, pinned in its Containerfile beside Grafana.
+f=grafana/Containerfile
 old=$(var VM_VERSION $f)
 new=$(github VictoriaMetrics/VictoriaMetrics) new=${new#v}
 if [ "$new" != "$old" ]; then
 	setvar VM_SHA256 "$(checksum "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v$new/victoria-metrics-linux-amd64-v${new}_checksums.txt" "victoria-metrics-linux-amd64-v$new.tar.gz")" $f
 	setvar VM_VERSION "$new" $f
-	git commit -qam "Update grafana/kheeper's VictoriaMetrics to $new"
+	git commit -qam "Update grafana's VictoriaMetrics to $new"
 fi
 
 old=$(var NODE_EXPORTER_VERSION $f)
@@ -58,7 +59,23 @@ new=$(github prometheus/node_exporter) new=${new#v}
 if [ "$new" != "$old" ]; then
 	setvar NODE_EXPORTER_SHA256 "$(checksum "https://github.com/prometheus/node_exporter/releases/download/v$new/sha256sums.txt" "node_exporter-$new.linux-amd64.tar.gz")" $f
 	setvar NODE_EXPORTER_VERSION "$new" $f
-	git commit -qam "Update grafana/kheeper's node_exporter to $new"
+	git commit -qam "Update grafana's node_exporter to $new"
+fi
+
+old=$(var LOKI_VERSION $f)
+new=$(github grafana/loki) new=${new#v}
+if [ "$new" != "$old" ]; then
+	setvar LOKI_SHA256 "$(checksum "https://github.com/grafana/loki/releases/download/v$new/SHA256SUMS" loki-linux-amd64.zip)" $f
+	setvar LOKI_VERSION "$new" $f
+	git commit -qam "Update grafana's Loki to $new"
+fi
+
+old=$(var TEMPO_VERSION $f)
+new=$(github grafana/tempo) new=${new#v}
+if [ "$new" != "$old" ]; then
+	setvar TEMPO_SHA256 "$(checksum "https://github.com/grafana/tempo/releases/download/v$new/SHA256SUMS" "tempo_${new}_linux_amd64.tar.gz")" $f
+	setvar TEMPO_VERSION "$new" $f
+	git commit -qam "Update grafana's Tempo to $new"
 fi
 
 old=$(var VERSION forgejo/Containerfile)

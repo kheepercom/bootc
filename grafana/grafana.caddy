@@ -1,0 +1,34 @@
+# Grafana, and pushes of metrics, logs and traces checked by push-auth. Import
+# it in a site: grafana.example.com { import /usr/share/caddy/grafana.caddy }
+@metrics path /otlp/v1/metrics
+@remote_write path /api/v1/write /api/prom/push
+@logs path /otlp/v1/logs /loki/api/v1/push
+@traces path /otlp/v1/traces
+@push path /otlp/* /api/v1/write /api/prom/push /loki/api/v1/push
+
+handle @push {
+	forward_auth 127.0.0.1:9094 {
+		uri /
+	}
+	request_header -Authorization
+	handle @metrics {
+		rewrite * /opentelemetry/v1/metrics
+		reverse_proxy 127.0.0.1:8428
+	}
+	handle @remote_write {
+		rewrite * /api/v1/write
+		reverse_proxy 127.0.0.1:8428
+	}
+	handle @logs {
+		reverse_proxy 127.0.0.1:3100
+	}
+	handle @traces {
+		rewrite * /v1/traces
+		reverse_proxy 127.0.0.1:4318
+	}
+	respond 404
+}
+
+handle {
+	reverse_proxy 127.0.0.1:3000
+}

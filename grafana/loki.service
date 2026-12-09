@@ -1,0 +1,36 @@
+[Unit]
+Description=Loki
+Wants=network-online.target telemetry-disk.service
+After=network-online.target telemetry-disk.service
+
+[Service]
+User=loki
+Group=loki
+EnvironmentFile=-/etc/loki/loki.env
+ExecStart=/usr/bin/loki -config.file=/etc/loki/loki.yaml -config.expand-env=true
+Restart=on-failure
+ReadWritePaths=/var/lib/telemetry/loki
+
+CapabilityBoundingSet=
+LockPersonality=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @resources mincore
+SystemCallFilter=~@privileged
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,60 @@
+stream_over_http_enabled: true
+
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 3200
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9097
+  log_level: warn
+
+memberlist:
+  bind_addr: [127.0.0.1]
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 127.0.0.1:4318
+
+live_store:
+  shutdown_marker_dir: /var/lib/telemetry/tempo/live-store/shutdown-marker
+  wal:
+    path: /var/lib/telemetry/tempo/live-store/traces
+
+backend_scheduler:
+  local_work_path: /var/lib/telemetry/tempo
+  provider:
+    compaction:
+      compaction:
+        block_retention: ${RETENTION:-336h}
+
+backend_worker:
+  compaction:
+    block_retention: ${RETENTION:-336h}
+
+metrics_generator:
+  registry:
+    external_labels:
+      source: tempo
+  storage:
+    path: /var/lib/telemetry/tempo/generator/wal
+    remote_write:
+      - url: http://127.0.0.1:8428/api/v1/write
+        send_exemplars: true
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/lib/telemetry/tempo/wal
+    local:
+      path: /var/lib/telemetry/tempo/blocks
+
+overrides:
+  defaults:
+    metrics_generator:
+      processors: [service-graphs, span-metrics]
+
+usage_report:
+  reporting_enabled: false

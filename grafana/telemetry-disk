@@ -1,0 +1,33 @@
+#!/bin/bash
+# Keeps metrics, logs and traces on their own filesystem: the one labelled
+# telemetry, or else a new one on the first disk with no partitions or
+# signatures, like a dedicated server's second drive. Without either they stay
+# on /var.
+set -euo pipefail
+shopt -s nullglob
+dir=/var/lib/telemetry
+label=/dev/disk/by-label/telemetry
+
+if [ ! -e $label ]; then
+	for d in /sys/block/*; do
+		name=${d##*/}
+		case $name in loop* | ram* | zram* | sr* | dm-* | md* | nbd*) continue ;; esac
+		parts=("$d/$name"*)
+		holders=("$d"/holders/*)
+		if [ "$(<"$d/removable")" = 0 ] && [ "$(<"$d/ro")" = 0 ] && [ ${#parts[@]} = 0 ] && [ ${#holders[@]} = 0 ] \
+			&& ! blkid -p "/dev/$name" &>/dev/null; then
+			mkfs.xfs -q -L telemetry "/dev/$name"
+			udevadm settle
+			break
+		fi
+	done
+fi
+
+mkdir -p $dir
+if [ -e $label ] && ! mountpoint -q $dir; then
+	mount $label $dir
+fi
+restorecon -R $dir
+for user in victoria-metrics loki tempo; do
+	install -d -m 0750 -o $user -g $user $dir/$user
+done

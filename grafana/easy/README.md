@@ -33,9 +33,15 @@ Once it's up, `ssh admin@<IP>`, get the admin password and log in at `https://<I
 sudo grep admin_password /etc/grafana/grafana.ini
 ```
 
+Other machines [push](../README.md#push) metrics, logs and traces to `https://<IP>` with the push token:
+
+```sh
+sudo cat /etc/credstore/grafana.push_token
+```
+
 ## How it works
 
-On first boot, if `/etc/grafana/grafana.ini` doesn't exist, `grafana-easy.service` looks up the host's public IPv4 address with ifconfig.co, writes a config with a random admin password and secret key, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/grafana.caddyfile`.
+On first boot, if `/etc/grafana/grafana.ini` doesn't exist, `grafana-easy.service` looks up the host's public IPv4 address with ifconfig.co, writes a config with a random admin password and secret key, a random push token in `/etc/credstore/grafana.push_token`, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/grafana.caddyfile`.
 
 Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting Grafana.
 

@@ -1,20 +1,15 @@
 [Unit]
-Description=VictoriaMetrics
-Wants=network-online.target
-After=network-online.target
+Description=Tempo
+Wants=network-online.target telemetry-disk.service
+After=network-online.target telemetry-disk.service
 
 [Service]
-DynamicUser=true
-StateDirectory=victoria-metrics
-Environment=RETENTION=30d
-EnvironmentFile=-/etc/victoria-metrics/victoria-metrics.env
-ExecStart=/usr/bin/victoria-metrics \
-	-httpListenAddr=127.0.0.1:8428 \
-	-storageDataPath=/var/lib/victoria-metrics \
-	-retentionPeriod=${RETENTION} \
-	-promscrape.config=/etc/victoria-metrics/scrape.yml \
-	-promscrape.configCheckInterval=30s
+User=tempo
+Group=tempo
+EnvironmentFile=-/etc/tempo/tempo.env
+ExecStart=/usr/bin/tempo -config.file=/etc/tempo/tempo.yaml -config.expand-env=true
 Restart=on-failure
+ReadWritePaths=/var/lib/telemetry/tempo
 
 CapabilityBoundingSet=
 LockPersonality=true
@@ -30,7 +25,7 @@ ProtectKernelModules=true
 ProtectKernelTunables=true
 ProtectProc=invisible
 ProtectSystem=strict
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 RestrictNamespaces=true
 RestrictRealtime=true
 SystemCallArchitectures=native
