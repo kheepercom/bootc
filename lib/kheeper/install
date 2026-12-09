@@ -1,0 +1,13 @@
+#!/bin/sh
+# Makes an image a kheeper variant: Kheeper upgrades it to each release, and
+# its config can authorize SSH keys for admin, a passwordless sudoer.
+set -eu
+lib=$(dirname "$0")
+install -D -m 0644 "$lib/admin.json" /etc/kheeper/schema.d/admin.json
+install -D -m 0644 "$lib/authorized_keys.khtmpl" /usr/share/factory/var/home/admin/.ssh/authorized_keys.khtmpl
+install -D -m 0644 "$lib/admin.sysusers" /usr/lib/sysusers.d/admin.conf
+install -D -m 0644 "$lib/admin.tmpfiles" /usr/lib/tmpfiles.d/admin.conf
+install -D -m 0440 /dev/stdin /etc/sudoers.d/admin <<'SUDO'
+admin ALL=(ALL) NOPASSWD:ALL
+SUDO
+systemctl mask bootc-fetch-apply-updates.timer bootc-fetch-apply-updates.service

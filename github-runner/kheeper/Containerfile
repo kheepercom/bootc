@@ -6,7 +6,6 @@ COPY runner.json /etc/kheeper/schema.d/runner.json
 COPY github-runner.env.khtmpl /etc/github-runner/github-runner.env.khtmpl
 COPY kheeper.conf /usr/lib/systemd/system/github-runner@.service.d/kheeper.conf
 
-# Kheeper upgrades the host to each release.
-RUN systemctl mask bootc-fetch-apply-updates.timer bootc-fetch-apply-updates.service
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/kheeper/install
 
 RUN bootc container lint

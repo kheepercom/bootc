@@ -1,0 +1,1 @@
+{{ join "\n" .admin.authorized_keys }}
