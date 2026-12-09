@@ -10,7 +10,8 @@ label=/dev/disk/by-label/gh-runner
 if [ ! -e $label ]; then
 	for d in /sys/block/nvme*n*; do
 		dev=/dev/${d##*/}
-		if ! ls -d "$d/${d##*/}"p* &>/dev/null && ! blkid -p "$dev" &>/dev/null; then
+		parts=("$d/${d##*/}"p*)
+		if [ ${#parts[@]} = 0 ] && ! blkid -p "$dev" &>/dev/null; then
 			mkfs.xfs -q -L gh-runner "$dev"
 			udevadm settle
 			break
