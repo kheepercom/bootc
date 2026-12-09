@@ -23,7 +23,7 @@
       "kheeper.secret": true,
       "kheeper.generate": true,
       "minLength": 16,
-      "description": "Senders of metrics, logs and traces authenticate with it, as a bearer token or as the password with any username. Change it to revoke it."
+      "description": "Machines push metrics, logs and traces to https://<domain>/otlp and the other push paths with it, as a bearer token or as the password with any username. Change it to revoke it."
     },
     "targets": {
       "type": "array",
@@ -35,19 +35,19 @@
       "default": [],
       "description": "Prometheus endpoints, as host:port, scraped over HTTP every 15 seconds."
     },
-    "metrics_retention": {
+    "retention_metrics": {
       "type": "integer",
       "title": "Metrics retention (days)",
       "minimum": 1,
       "default": 30
     },
-    "logs_retention": {
+    "retention_logs": {
       "type": "integer",
       "title": "Logs retention (days)",
       "minimum": 1,
       "default": 30
     },
-    "traces_retention": {
+    "retention_traces": {
       "type": "integer",
       "title": "Traces retention (days)",
       "minimum": 1,
