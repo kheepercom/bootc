@@ -3,6 +3,7 @@
 # gh-runner, or else a new one on the first NVMe disk with no partitions or
 # signatures. Without either they stay on /var.
 set -euo pipefail
+shopt -s nullglob
 dir=/var/lib/github-runner
 label=/dev/disk/by-label/gh-runner
 
