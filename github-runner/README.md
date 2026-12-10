@@ -56,7 +56,7 @@ A build needs about 200GB free.
 ## Draining
 
 While `/run/github-runner/drain` exists, a slot waits before registering a runner for its next job, so jobs that are running finish and no new ones start.
-Removing it, or a reboot, lets them take jobs again.
+Removing it, or a reboot, soft or not, lets them take jobs again.
 
 ## Notes
 

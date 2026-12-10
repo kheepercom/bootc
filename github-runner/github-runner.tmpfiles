@@ -1,0 +1,4 @@
+# A drain lasts until the next boot. /run is a tmpfs, but a soft reboot, which
+# Kheeper's releases use, keeps it, so clear the flag at boot.
+r! /run/github-runner/drain
+r! /run/github-runner/drain-state
