@@ -5,6 +5,7 @@
     "authorized_keys": {
       "type": "array",
       "title": "SSH keys",
+      "kheeper.confirm": true,
       "items": {"type": "string", "pattern": "^(ssh-|ecdsa-|sk-)[^\\n]+$"},
       "default": [],
       "description": "Public keys that log in over SSH as admin, who has passwordless sudo. One per line."

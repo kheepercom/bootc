@@ -5,6 +5,7 @@
     "url": {
       "type": "string",
       "title": "GitHub URL",
+      "kheeper.confirm": true,
       "description": "The organization or repository the runners join, like https://github.com/my-org.",
       "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$"
     },
@@ -25,6 +26,7 @@
     },
     "labels": {
       "type": "array",
+      "kheeper.confirm": true,
       "items": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
       "default": [],
       "description": "Labels added to self-hosted, linux and x64."
