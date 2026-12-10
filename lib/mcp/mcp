@@ -1,0 +1,52 @@
+#!/bin/bash
+# An MCP server on stdio for the image's tools. Each tool is a descriptor,
+# /usr/share/kheeper/mcp/tools.d/<name>.json, and a program,
+# /usr/libexec/kheeper/mcp.d/<name>, that reads the call's arguments as a JSON
+# object on stdin and writes its result as one on stdout, or fails with the
+# reason on stderr. With --list, prints the tools/list result the image ships
+# as /usr/share/kheeper/mcp/tools.json.
+set -uo pipefail
+share=/usr/share/kheeper/mcp
+if [ "${1:-}" = --list ]; then
+	shopt -s nullglob
+	jq -s '{tools: .}' "$share"/tools.d/*.json
+	exit
+fi
+
+reply() { jq -cn --argjson id "$1" --argjson result "$2" '{jsonrpc: "2.0", id: $id, result: $result}'; }
+fail() { jq -cn --argjson id "$1" --argjson code "$2" --arg message "$3" '{jsonrpc: "2.0", id: $id, error: {code: $code, message: $message}}'; }
+err=$(mktemp)
+trap 'rm -f "$err"' EXIT
+
+while IFS= read -r line; do
+	if ! id=$(jq -c '.id // empty' <<<"$line" 2>/dev/null); then
+		fail null -32700 "Parse error"
+		continue
+	fi
+	# Notifications get no reply.
+	[ -n "$id" ] || continue
+	case $(jq -r .method <<<"$line") in
+	initialize)
+		reply "$id" "$(jq -c '{protocolVersion: .params.protocolVersion, capabilities: {tools: {}}, serverInfo: {name: "kheeper-image", version: "1"}}' <<<"$line")"
+		;;
+	ping)
+		reply "$id" '{}'
+		;;
+	tools/list)
+		reply "$id" "$(jq -c . "$share/tools.json")"
+		;;
+	tools/call)
+		name=$(jq -r .params.name <<<"$line")
+		if ! jq -e --arg n "$name" '.tools | any(.name == $n)' "$share/tools.json" >/dev/null; then
+			fail "$id" -32602 "Unknown tool $name"
+		elif out=$(jq -c '.params.arguments // {}' <<<"$line" | /usr/libexec/kheeper/mcp.d/"$name" 2>"$err") && jq -e 'type == "object"' <<<"$out" >/dev/null 2>&1; then
+			reply "$id" "$(jq -c '{content: [{type: "text", text: tojson}], structuredContent: .}' <<<"$out")"
+		else
+			reply "$id" "$(jq -cRs '{content: [{type: "text", text: (if . == "" then "the tool failed" else . end)}], isError: true}' "$err")"
+		fi
+		;;
+	*)
+		fail "$id" -32601 "Method not found"
+		;;
+	esac
+done

@@ -5,7 +5,15 @@ FROM us.kheeper.com/bootc/github-runner:2
 COPY runner.json /etc/kheeper/schema.d/runner.json
 COPY github-runner.env.khtmpl /etc/github-runner/github-runner.env.khtmpl
 COPY kheeper.conf /usr/lib/systemd/system/github-runner@.service.d/kheeper.conf
+COPY docs.md /etc/kheeper/README.d/50-github-runner.md
 
-RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/kheeper/install
+# kheeper.drain and kheeper.resume, which Kheeper calls around a reboot.
+COPY mcp/github-runner-drain /usr/libexec/
+COPY mcp/kheeper-mcp-drain.service mcp/kheeper-mcp-resume.service /usr/lib/systemd/system/
+COPY mcp/kheeper.drain mcp/kheeper.resume /usr/libexec/kheeper/mcp.d/
+COPY mcp/kheeper.drain.json mcp/kheeper.resume.json /usr/share/kheeper/mcp/tools.d/
+
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/kheeper/install \
+	&& /mnt/lib/mcp/install
 
 RUN bootc container lint

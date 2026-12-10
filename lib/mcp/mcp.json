@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "title": "MCP",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Let MCP clients use this server's tools",
+      "kheeper.confirm": true,
+      "default": false,
+      "description": "Offers the image's tools to MCP clients you've connected to Kheeper with permission to change servers."
+    }
+  },
+  "additionalProperties": false
+}

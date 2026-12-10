@@ -2,7 +2,9 @@
 # Once the runner image is built, registers a just-in-time runner for one job
 # and boots a VM for it on a throwaway copy-on-write disk over that image. With
 # "remove", unregisters the slot's runner, so GitHub doesn't hand a job to one
-# a stop cut off, and deletes its disk.
+# a stop cut off, and deletes its disk. With "busy", exits 0 if the slot's
+# runner is running a job, 1 if it's idle, and 2 if GitHub can't say. While /run/github-runner/drain exists, slots wait
+# before registering a runner.
 set -euo pipefail
 : "${URL:?}"
 [ -n "${TOKEN:-}" ] || TOKEN=$(cat "${TOKEN_FILE:?TOKEN or TOKEN_FILE is required}")
@@ -19,9 +21,18 @@ if [ "${2:-}" = remove ]; then
 	exit
 fi
 
+if [ "${2:-}" = busy ]; then
+	busy=$(gh "$(cat "$dir/jobs/$1.id")" | jq .busy) || exit 2
+	case $busy in true) exit 0 ;; false) exit 1 ;; *) exit 2 ;; esac
+fi
+
 if [ ! -e $dir/images/current ]; then
 	echo "Waiting for github-runner-image to build the runner image"
 	until [ -e $dir/images/current ]; do sleep 10; done
+fi
+if [ -e /run/github-runner/drain ]; then
+	echo "Draining: waiting to take jobs again"
+	while [ -e /run/github-runner/drain ]; do sleep 5; done
 fi
 mkdir -p $dir/jobs
 qemu-img create -q -f qcow2 -F qcow2 -b "$(readlink -f $dir/images/current)" "$disk"

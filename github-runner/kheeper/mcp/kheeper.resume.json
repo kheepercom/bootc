@@ -1,0 +1,12 @@
+{
+  "name": "kheeper.resume",
+  "title": "Resume the runners",
+  "description": "Let drained runners take jobs again.",
+  "inputSchema": {"type": "object"},
+  "outputSchema": {
+    "type": "object",
+    "properties": {"state": {"type": "string", "enum": ["running"]}},
+    "required": ["state"]
+  },
+  "annotations": {"destructiveHint": false, "idempotentHint": true}
+}

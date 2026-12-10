@@ -1,0 +1,31 @@
+#!/bin/bash
+# With "drain", stops the runners taking jobs: slots wait before registering
+# a runner, and slots whose runner is idle are stopped, which unregisters it.
+# Writes drained to /run/github-runner/drain-state once no job is running,
+# else draining. With "resume", lets them all take jobs again.
+set -euo pipefail
+shopt -s nullglob
+jobs=/var/lib/github-runner/jobs
+install -d -m 0755 /run/github-runner
+
+case $1 in
+drain)
+	touch /run/github-runner/drain
+	for f in "$jobs"/*.id; do
+		i=$(basename "$f" .id)
+		if /usr/libexec/github-runner "$i" busy; then
+			:
+		elif [ $? -eq 1 ]; then
+			systemctl stop "github-runner@$i"
+		fi
+	done
+	ids=("$jobs"/*.id)
+	echo "$([ ${#ids[@]} -eq 0 ] && echo drained || echo draining)" >/run/github-runner/drain-state
+	;;
+resume)
+	rm -f /run/github-runner/drain /run/github-runner/drain-state
+	for i in $(seq "${RUNNERS:?}"); do
+		systemctl start --no-block "github-runner@$i"
+	done
+	;;
+esac

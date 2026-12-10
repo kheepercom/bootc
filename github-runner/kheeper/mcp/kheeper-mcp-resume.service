@@ -1,0 +1,9 @@
+[Unit]
+Description=Let the GitHub Actions runners take jobs again
+Documentation=https://github.com/kheepercom/bootc/tree/main/github-runner/kheeper
+ConditionPathExists=/etc/github-runner/github-runner.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/github-runner/github-runner.env
+ExecStart=/usr/libexec/github-runner-drain resume

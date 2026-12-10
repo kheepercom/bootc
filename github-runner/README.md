@@ -53,6 +53,11 @@ Runner images and job disks live in `/var/lib/github-runner`.
 If the host has an NVMe disk with no partitions and no filesystem, `github-runner-disk` formats it as XFS, labelled `gh-runner`, and mounts it there; otherwise they stay on `/var`.
 A build needs about 200GB free.
 
+## Draining
+
+While `/run/github-runner/drain` exists, a slot waits before registering a runner for its next job, so jobs that are running finish and no new ones start.
+Removing it, or a reboot, lets them take jobs again.
+
 ## Notes
 
 Each job boots a new VM with its own copy-on-write disk over the runner image, which is deleted when the job ends.

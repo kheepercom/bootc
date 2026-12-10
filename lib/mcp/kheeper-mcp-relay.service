@@ -1,0 +1,24 @@
+[Unit]
+Description=Relay Kheeper's MCP tool calls to this host's MCP server
+Documentation=https://github.com/kheepercom/bootc/tree/main/lib
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/var/lib/kheeper/default/identity.json
+
+[Service]
+# The relay and the tools it runs get the host's identity, to poll Kheeper,
+# and nothing else: they run as kheeper-mcp, and privileged actions are the
+# kheeper-mcp-*.service units polkit lets them start.
+User=kheeper-mcp
+LoadCredential=identity.json:/var/lib/kheeper/default/identity.json
+LoadCredential=ed25519_private.pem:/var/lib/kheeper/default/ed25519_private.pem
+ExecStart=/usr/local/bin/kheeper hosts relay
+Restart=always
+RestartSec=30
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

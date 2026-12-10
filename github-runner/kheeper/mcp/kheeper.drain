@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+systemctl start --no-ask-password kheeper-mcp-drain.service
+jq -cn --arg state "$(cat /run/github-runner/drain-state)" '{state: $state}'

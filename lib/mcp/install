@@ -1,0 +1,16 @@
+#!/bin/sh
+# Gives a kheeper variant an MCP server that Kheeper's MCP reaches through
+# kheeper-mcp-relay, once the config's mcp.enabled turns it on. Copy the
+# image's tools to /usr/share/kheeper/mcp/tools.d and /usr/libexec/kheeper/mcp.d
+# first: this lists them in tools.json, which Kheeper reads at push.
+set -eu
+lib=$(dirname "$0")
+install -D -m 0755 "$lib/mcp" /usr/libexec/kheeper/mcp
+install -D -m 0644 "$lib/kheeper-mcp-relay.service" /usr/lib/systemd/system/kheeper-mcp-relay.service
+install -D -m 0644 "$lib/kheeper-mcp.sysusers" /usr/lib/sysusers.d/kheeper-mcp.conf
+install -D -m 0644 "$lib/kheeper-mcp.rules" /usr/share/polkit-1/rules.d/50-kheeper-mcp.rules
+install -D -m 0644 "$lib/mcp.json" /etc/kheeper/schema.d/mcp.json
+install -D -m 0644 "$lib/mcp-enabled.khtmpl" /etc/kheeper/mcp-enabled.khtmpl
+install -D -m 0644 "$lib/README.md" /etc/kheeper/README.d/90-mcp.md
+/usr/libexec/kheeper/mcp --list >/usr/share/kheeper/mcp/tools.json
+systemctl enable kheeper-mcp-relay

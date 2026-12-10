@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+systemctl start --no-ask-password kheeper-mcp-resume.service
+echo '{"state": "running"}'

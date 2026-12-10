@@ -1,0 +1,9 @@
+// kheeper-mcp, which runs the image's MCP tools, can start the units named
+// kheeper-mcp-*.service that images ship for their privileged actions, and
+// manage no other unit.
+polkit.addRule(function(action, subject) {
+	if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "kheeper-mcp" &&
+		action.lookup("verb") == "start" && /^kheeper-mcp-[A-Za-z0-9_-]+\.service$/.test(action.lookup("unit"))) {
+		return polkit.Result.YES;
+	}
+});

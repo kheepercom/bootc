@@ -1,0 +1,15 @@
+{
+  "name": "kheeper.drain",
+  "title": "Drain the runners",
+  "description": "Stop the runners taking new jobs and let running ones finish, before a reboot. Call it again until state is drained. Kheeper calls it before releasing the server.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {"deadline": {"type": "string", "description": "When the reboot comes regardless, in RFC 3339."}}
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {"state": {"type": "string", "enum": ["draining", "drained"]}},
+    "required": ["state"]
+  },
+  "annotations": {"destructiveHint": false, "idempotentHint": true}
+}

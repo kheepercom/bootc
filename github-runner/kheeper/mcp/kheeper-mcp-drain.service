@@ -1,0 +1,11 @@
+[Unit]
+Description=Drain the GitHub Actions runners before a reboot
+Documentation=https://github.com/kheepercom/bootc/tree/main/github-runner/kheeper
+ConditionPathExists=/etc/github-runner/github-runner.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/github-runner/github-runner.env
+ExecStart=/usr/libexec/github-runner-drain drain
+LoadCredentialEncrypted=runner.token
+Environment=TOKEN_FILE=%d/runner.token
