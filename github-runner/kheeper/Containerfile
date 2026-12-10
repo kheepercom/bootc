@@ -1,5 +1,8 @@
 FROM us.kheeper.com/bootc/github-runner:2
 
+# Kheeper shows this where it lists the image, such as on its MCP.
+LABEL org.opencontainers.image.description="GitHub Actions runners, each job in a fresh VM of GitHub's hosted Ubuntu image."
+
 # Kheeper renders the env file from the config, and ships the token as an
 # encrypted credential that only the runners can open.
 COPY runner.json /etc/kheeper/schema.d/runner.json
