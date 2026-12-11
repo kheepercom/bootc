@@ -6,8 +6,8 @@ RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y qemu-kvm-core qe
 # Each job boots a VM of GitHub's own runner image, which the host builds on
 # first boot, and unpacks the runner from this image's tarball on a read-only
 # disk.
-ARG VERSION=2.338.2
-ARG SHA256=baebf204307bac6193480852732f0aba2ae97b6c5597c244f4d5558390147c40
+ARG VERSION=2.339.0
+ARG SHA256=f0838d46be1acab720e7d01fdb60ff7b3b5b6c763c3de9d045aadfcbbb4a1599
 RUN mkdir /usr/share/github-runner \
 	&& curl -fsSLo /usr/share/github-runner/actions-runner.tar.gz https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-x64-${VERSION}.tar.gz \
 	&& echo "${SHA256}  /usr/share/github-runner/actions-runner.tar.gz" | sha256sum -c \
