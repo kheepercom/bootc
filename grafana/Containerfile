@@ -36,8 +36,8 @@ RUN curl -fsSLo /tmp/ne.tar.gz https://github.com/prometheus/node_exporter/relea
 	&& tar -xzf /tmp/ne.tar.gz -C /usr/bin --strip-components=1 node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64/node_exporter \
 	&& rm /tmp/ne.tar.gz
 
-ARG TEMPO_VERSION=3.1.1
-ARG TEMPO_SHA256=cc7efc370d2e5cfdf93792060da4ea9d6c2a3aae348ccc95cbaaaf3393e1d339
+ARG TEMPO_VERSION=3.1.2
+ARG TEMPO_SHA256=93a1ee385673eb9b9bfc1a02c7ca63493364b68f17418fb428a701f43b504b2b
 RUN curl -fsSLo /tmp/tempo.tar.gz https://github.com/grafana/tempo/releases/download/v${TEMPO_VERSION}/tempo_${TEMPO_VERSION}_linux_amd64.tar.gz \
 	&& echo "${TEMPO_SHA256}  /tmp/tempo.tar.gz" | sha256sum -c \
 	&& tar -xzf /tmp/tempo.tar.gz -C /usr/bin tempo \
