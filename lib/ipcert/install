@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-LEGO_VERSION=v5.10.0
-LEGO_SHA256=5a62f559ffd4df410e37ae299d79b8d8ce5fa1c8aa8498bd1422fc2df97a210d
+LEGO_VERSION=v5.10.2
+LEGO_SHA256=bab5a59a03228831202508fb714d528d2a5fd354ffc604e6f95bb70df88942ed
 curl -fsSLo /tmp/lego.tar.gz "https://github.com/go-acme/lego/releases/download/${LEGO_VERSION}/lego_${LEGO_VERSION}_linux_amd64.tar.gz"
 echo "${LEGO_SHA256}  /tmp/lego.tar.gz" | sha256sum -c
 tar -xzf /tmp/lego.tar.gz -C /usr/bin lego
