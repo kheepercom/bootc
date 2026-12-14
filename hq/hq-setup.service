@@ -1,0 +1,15 @@
+[Unit]
+Description=Configure authentik, Forgejo, headscale, OpenBao and Vaultwarden for DOMAIN
+Requires=postgresql.service
+After=postgresql.service
+Before=authentik-server.service authentik-worker.service forgejo.service headscale.service openbao.service vaultwarden.service caddy.service
+ConditionPathExists=/etc/hq/hq.env
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/hq/hq.env
+ExecStart=/usr/libexec/hq-setup
+
+[Install]
+WantedBy=multi-user.target

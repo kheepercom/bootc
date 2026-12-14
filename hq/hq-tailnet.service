@@ -1,0 +1,16 @@
+[Unit]
+Description=Join this host to its own tailnet
+After=headscale.service tailscaled.service
+ConditionPathExists=/etc/hq/hq.env
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/hq/hq.env
+UMask=0077
+ExecStart=/usr/libexec/hq-tailnet
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

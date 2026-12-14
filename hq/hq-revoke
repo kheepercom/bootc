@@ -1,0 +1,43 @@
+#!/bin/bash
+# Takes away what users have lost in authentik but apps only check at login:
+# admin in Forgejo and, once disabled or deleted, their account there, their
+# Vaultwarden sessions and API key, which logs in without authentik, and their
+# devices on the tailnet. Apps know users by their authentik UUID.
+set -euo pipefail
+
+sql() { runuser -u postgres -- psql -v ON_ERROR_STOP=1 -qAt "$@"; }
+
+active=$(sql authentik -c "SELECT string_agg(uuid::text, ',') FROM authentik_core_user WHERE is_active")
+[ -n "$active" ]
+admins=$(sql authentik -c "SELECT string_agg(u.uuid::text, ',') FROM authentik_core_user u
+	JOIN authentik_core_user_groups m ON m.user_id = u.id
+	JOIN authentik_core_group g ON g.group_uuid = m.group_id
+	WHERE u.is_active AND g.name = 'authentik Admins'")
+
+# login_type 6 is OAuth2, which leaves out bots made in Forgejo.
+sql forgejo -v active="$active" -v admins="$admins" <<'SQL'
+UPDATE "user" SET is_admin = false
+	WHERE is_admin AND login_name <> ALL (string_to_array(:'admins', ','))
+	RETURNING 'Forgejo: ' || name || ' is no longer an admin';
+UPDATE "user" SET prohibit_login = true
+	WHERE login_type = 6 AND NOT prohibit_login AND login_name <> ALL (string_to_array(:'active', ','))
+	RETURNING 'Forgejo: disabled ' || name;
+SQL
+
+sqlite3 -bail "file:/var/lib/private/vaultwarden/db.sqlite3?mode=rw" <<SQL
+.timeout 5000
+CREATE TEMP VIEW gone AS SELECT uuid, email FROM users JOIN sso_users ON user_uuid = uuid
+	WHERE instr('$active', substr(identifier, -36)) = 0;
+UPDATE users SET api_key = NULL WHERE api_key IS NOT NULL AND uuid IN (SELECT uuid FROM gone)
+	RETURNING 'Vaultwarden: removed the API key of ' || email;
+DELETE FROM devices WHERE user_uuid IN (SELECT uuid FROM gone)
+	RETURNING 'Vaultwarden: logged out ' || (SELECT email FROM gone WHERE uuid = user_uuid) || ' on ' || name;
+SQL
+
+headscale nodes list -o json | jq -r --arg active "$active" '.[]
+	| select(.user.provider == "oidc" and (.user.provider_id | split("/") | last | IN($active | split(",")[]) | not))
+	| "\(.id) \(.given_name) \(.user.name)"' |
+	while read -r id device user; do
+		headscale nodes delete --force -i "$id" >/dev/null
+		echo "Tailnet: removed $user's device $device"
+	done

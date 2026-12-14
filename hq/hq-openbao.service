@@ -1,0 +1,16 @@
+[Unit]
+Description=Set up OpenBao
+After=openbao.service authentik-server.service
+ConditionPathExists=/etc/hq/hq.env
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/hq/hq.env
+UMask=0077
+ExecStart=/usr/libexec/hq-openbao
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

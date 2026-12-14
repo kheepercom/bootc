@@ -1,0 +1,20 @@
+#!/bin/bash
+# Joins this host to its own tailnet as hq and has MagicDNS resolve bao, forgejo
+# and warden under internal to it too.
+set -euo pipefail
+
+headscale health >/dev/null # or a policy that's there would look missing
+headscale policy get >/dev/null 2>&1 || headscale policy set -f /usr/share/hq/policy.json
+
+server=https://headscale.$DOMAIN
+if [ "$(tailscale debug prefs | jq -r .ControlURL)" != "$server" ] ||
+	[ "$(tailscale status --json | jq -r .BackendState)" = NeedsLogin ]; then
+	authkey=$(headscale preauthkeys create --tags tag:hq --expiration 5m -o json | jq -er .key)
+	tailscale up --reset --force-reauth --timeout 60s --login-server "$server" \
+		--authkey "$authkey" --hostname hq --accept-dns=false
+fi
+
+ips=$(tailscale ip)
+jq -Rn --arg domain "internal.$DOMAIN" \
+	'[inputs | {name: ("bao", "forgejo", "warden" | "\(.).\($domain)"), type: (if contains(":") then "AAAA" else "A" end), value: .}]' \
+	<<<"$ips" >/etc/headscale/extra-records.json

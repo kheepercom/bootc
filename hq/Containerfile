@@ -1,0 +1,37 @@
+FROM us.kheeper.com/bootc/forgejo:17 AS forgejo
+FROM us.kheeper.com/bootc/headscale:0 AS headscale
+FROM us.kheeper.com/bootc/vaultwarden:1 AS vaultwarden
+
+FROM us.kheeper.com/bootc/authentik:2026
+
+COPY --from=forgejo /usr/bin/forgejo /usr/bin/
+COPY --from=forgejo /usr/lib/sysusers.d/forgejo.conf /usr/lib/sysusers.d/
+COPY --from=forgejo /usr/lib/tmpfiles.d/forgejo.conf /usr/lib/tmpfiles.d/
+COPY --from=forgejo /usr/lib/systemd/system/forgejo.service /usr/lib/systemd/system/
+COPY --from=headscale /usr/bin/headscale /usr/bin/
+COPY --from=headscale /usr/lib/systemd/system/headscale.service /usr/lib/systemd/system/
+COPY --from=vaultwarden /usr/bin/vaultwarden /usr/bin/
+COPY --from=vaultwarden /usr/share/vaultwarden/ /usr/share/vaultwarden/
+COPY --from=vaultwarden /usr/lib/systemd/system/vaultwarden.service /usr/lib/systemd/system/
+
+# Fedora's tailscale lags upstream's security releases.
+RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 \
+	curl -fsSLo /etc/yum.repos.d/tailscale.repo https://pkgs.tailscale.com/stable/fedora/tailscale.repo \
+	&& dnf -y install --setopt=install_weak_deps=False git-core openbao sqlite tailscale \
+	&& rm -rf /var/cache/tailscale /var/lib/openbao \
+	&& /mnt/lib/postgresql/install
+
+COPY blueprint.yaml forgejo.ini headscale.yaml hq.caddyfile openbao.hcl policy.json /usr/share/hq/
+COPY --chmod=0755 hq-setup hq-tailnet hq-forgejo hq-openbao hq-revoke /usr/libexec/
+COPY hq-setup.service hq-tailnet.service hq-forgejo.service hq-openbao.service hq-revoke.service hq-revoke.timer /usr/lib/systemd/system/
+COPY forgejo.conf /usr/lib/systemd/system/forgejo.service.d/hq.conf
+COPY headscale.conf /usr/lib/systemd/system/headscale.service.d/hq.conf
+COPY openbao.conf /usr/lib/systemd/system/openbao.service.d/hq.conf
+COPY tailscaled.conf /usr/lib/systemd/system/tailscaled.service.d/hq.conf
+COPY sshd.conf /etc/ssh/sshd_config.d/30-hq.conf
+COPY authentik-worker.conf /usr/share/containers/systemd/authentik-worker.container.d/hq.conf
+RUN echo 'add element inet server udp_ports { 3478, 41641 }' >/usr/lib/nftables/server.d/hq.nft \
+	&& mkdir /etc/hq \
+	&& systemctl enable hq-setup hq-tailnet hq-forgejo hq-openbao hq-revoke.timer forgejo headscale openbao vaultwarden tailscaled
+
+RUN bootc container lint

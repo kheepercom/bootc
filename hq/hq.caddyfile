@@ -1,0 +1,38 @@
+# Rewritten from /usr/share/hq/hq.caddyfile on each boot.
+auth.@DOMAIN@ {
+	reverse_proxy 127.0.0.1:9000
+}
+
+headscale.@DOMAIN@ {
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Only for the tailnet, where MagicDNS resolves these names to the host's
+# tailnet address. Their public addresses are only for Let's Encrypt.
+(tailnet) {
+	@tailnet remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+	handle @tailnet {
+		reverse_proxy {args[0]}
+	}
+	handle {
+		abort
+	}
+}
+
+bao.internal.@DOMAIN@ {
+	import tailnet 127.0.0.1:8200
+}
+
+forgejo.internal.@DOMAIN@ {
+	# Clouds fetch these to verify the OIDC tokens of Actions jobs. This compares
+	# the raw URI, since "path" also matches others that lead to them with "..".
+	@oidc vars {uri} /api/actions/.well-known/openid-configuration /api/actions/.well-known/keys
+	handle @oidc {
+		reverse_proxy 127.0.0.1:3000
+	}
+	import tailnet 127.0.0.1:3000
+}
+
+warden.internal.@DOMAIN@ {
+	import tailnet 127.0.0.1:8000
+}

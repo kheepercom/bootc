@@ -1,0 +1,40 @@
+#!/bin/bash
+# Initializes OpenBao on first boot, and has authentik's admins log in to it as
+# admins. Its root token stays in /var/lib/hq, next to the key that unseals it.
+set -euo pipefail
+
+export HOME=/root BAO_ADDR=http://127.0.0.1:8200
+init=/var/lib/hq/openbao_init.json
+
+initialized=0
+bao operator init -status >/dev/null || initialized=$?
+if [ "$initialized" = 2 ]; then
+	bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json >"$init.tmp"
+	mv "$init.tmp" "$init"
+fi
+BAO_TOKEN=$(jq -er .root_token "$init")
+export BAO_TOKEN
+
+mounts=$(bao secrets list -format=json)
+jq -e '."secret/"' <<<"$mounts" >/dev/null || bao secrets enable -path=secret -version=2 kv
+auths=$(bao auth list -format=json)
+jq -e '."oidc/"' <<<"$auths" >/dev/null || bao auth enable oidc
+
+bao policy write admin - <<'HCL'
+path "*" {
+  capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"]
+}
+HCL
+bao write auth/oidc/config default_role=admin oidc_client_id=openbao \
+	oidc_client_secret=@/var/lib/hq/openbao_client \
+	oidc_discovery_url="https://auth.$DOMAIN/application/o/openbao/"
+bao write auth/oidc/role/admin - <<'JSON'
+{
+  "user_claim": "email",
+  "oidc_scopes": ["email", "profile"],
+  "bound_claims": {"groups": ["authentik Admins"]},
+  "allowed_redirect_uris": ["http://localhost:8250/oidc/callback"],
+  "token_policies": ["admin"],
+  "token_max_ttl": "1h"
+}
+JSON

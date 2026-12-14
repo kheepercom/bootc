@@ -1,0 +1,6 @@
+{
+  "tagOwners": {"tag:hq": []},
+  "acls": [
+    {"action": "accept", "src": ["autogroup:member"], "dst": ["tag:hq:22,80,443", "autogroup:self:*"]}
+  ]
+}

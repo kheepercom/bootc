@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "title": "HQ",
+  "properties": {
+    "domain": {
+      "type": "string",
+      "title": "Domain",
+      "kheeper.confirm": true,
+      "pattern": "^([a-z0-9-]+\\.)+[a-z]{2,}$",
+      "description": "The apps are served at auth, headscale, bao.internal, forgejo.internal and warden.internal under this domain, like auth.example.com. Point *.<domain>, or those five names, at the server. Pick one to keep: after a change, headscale and Vaultwarden see everyone as a new user."
+    },
+    "admin_password": {
+      "type": "string",
+      "title": "Admin password",
+      "kheeper.secret": true,
+      "kheeper.generate": true,
+      "minLength": 12,
+      "description": "akadmin's first password in authentik. It's only used when the server first starts; change it in authentik after that."
+    }
+  },
+  "required": ["domain", "admin_password"],
+  "additionalProperties": false
+}

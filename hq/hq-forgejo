@@ -1,0 +1,18 @@
+#!/bin/bash
+# Has Forgejo log users in through authentik, whose admins are also its admins.
+set -euo pipefail
+
+forgejo() { runuser -u git -- /usr/bin/forgejo --config /etc/forgejo/app.ini --work-path /var/lib/forgejo "$@"; }
+
+# Forgejo makes its first user an admin, so that's one nobody can log in as.
+[ -n "$(forgejo admin user list | awk '$2 == "hq"')" ] ||
+	forgejo admin user create --username hq --email "hq@$DOMAIN" --random-password >/dev/null
+
+id=$(forgejo admin auth list | awk '$2 == "authentik" { print $1 }')
+command=(add-oauth)
+[ -z "$id" ] || command=(update-oauth --id "$id")
+forgejo admin auth "${command[@]}" --name authentik --provider openidConnect \
+	--key forgejo --secret "$(cat /var/lib/hq/forgejo_client)" \
+	--auto-discover-url "https://auth.$DOMAIN/application/o/forgejo/.well-known/openid-configuration" \
+	--scopes openid --scopes email --scopes profile \
+	--group-claim-name groups --admin-group "authentik Admins"

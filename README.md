@@ -10,6 +10,7 @@ Bootable OS images for open source software, rebuilt nightly, updated automatica
 | [github-runner](github-runner) | GitHub Actions runner |
 | [grafana](grafana) ([easy](grafana/easy)) | Dashboards |
 | [headscale](headscale) ([easy](headscale/easy)) | Tailscale control server |
+| [hq](hq) | authentik, Forgejo, headscale, OpenBao and Vaultwarden with single sign-on |
 | [pihole](pihole) | DNS sinkhole |
 | [postgres](postgres) ([easy](postgres/easy)) | PostgreSQL |
 | [rustfs](rustfs) ([easy](rustfs/easy)) | S3-compatible object storage |

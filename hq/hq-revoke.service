@@ -1,0 +1,11 @@
+[Unit]
+Description=Revoke what users have lost in authentik
+After=postgresql.service authentik-server.service forgejo.service headscale.service
+ConditionPathExists=/etc/hq/hq.env
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hq-revoke
+# Log what's revoked, not each run.
+SyslogLevel=notice
+LogLevelMax=notice

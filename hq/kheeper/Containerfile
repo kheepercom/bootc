@@ -1,0 +1,15 @@
+FROM us.kheeper.com/bootc/hq:1
+
+# Kheeper shows this where it lists the image, such as on its MCP.
+LABEL org.opencontainers.image.description="Identity, a private network, git hosting, a password manager and machine secrets for a team: authentik, headscale, Forgejo, Vaultwarden and OpenBao."
+
+# Kheeper renders the domain from the server's config, and ships akadmin's
+# password as an encrypted credential that hq-setup loads.
+COPY hq.json /etc/kheeper/schema.d/hq.json
+COPY hq.env.khtmpl /etc/hq/hq.env.khtmpl
+COPY kheeper.conf /usr/lib/systemd/system/hq-setup.service.d/kheeper.conf
+COPY docs.md /etc/kheeper/README.d/50-hq.md
+
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/kheeper/install
+
+RUN bootc container lint

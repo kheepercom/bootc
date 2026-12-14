@@ -1,0 +1,17 @@
+# Identity, network, git, passwords and machine secrets
+
+[authentik](https://goauthentik.io) signs people in to everything else on the server, under `hq.domain`:
+
+| Name | |
+| ---- | - |
+| `auth.<domain>` | authentik, for users and groups. Log in first as `akadmin` with `hq.admin_password`. Everyone sets up a passkey or authenticator app at their first login. |
+| `headscale.<domain>` | headscale, the tailnet's control server: `tailscale up --login-server https://headscale.<domain>` |
+| `bao.internal.<domain>` | OpenBao, for machines' secrets. authentik's admins log in with `bao login -method=oidc`, only from the tailnet. |
+| `forgejo.internal.<domain>` | Forgejo, only from the tailnet. It has no Actions runners. |
+| `warden.internal.<domain>` | Vaultwarden, for Bitwarden's apps with the server set to it, only from the tailnet. |
+
+All five names, or `*.<domain>`, need DNS pointing at the server; nothing starts serving until Let's Encrypt can reach it there.
+
+`hq.admin_password` is only used when the server first starts. Change akadmin's password in authentik after that.
+
+Manage the tailnet with the `headscale` command over SSH, like `sudo headscale nodes list`.

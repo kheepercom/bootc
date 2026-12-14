@@ -17,11 +17,11 @@ setvar() { local name=$1 value=$2; shift 2; sed -i -E "s|^((ARG )?$name=).*|\1$v
 
 # Moves an app's files, and its easy image's but not its other subdirectories',
 # from version $2 to $3, along with references to its major.minor and major
-# tags, and commits.
+# tags, hq's included, and commits.
 bump() {
 	local app=$1 old=$2 new=$3
 	local o=${old//./\\.} om=${old%.*} oM=${old%%.*}
-	{ git ls-files "$app" | grep -Ev "^$app/[^/]+/"; git ls-files "$app/easy"; } | xargs sed -i -E \
+	{ git ls-files "$app" | grep -Ev "^$app/[^/]+/"; git ls-files "$app/easy"; echo hq/Containerfile; } | xargs sed -i -E \
 		-e "s/$o/$new/g" \
 		-e "s#(\`:|$app(/easy)?:)${om//./\\.}([^.0-9]|\$)#\1${new%.*}\3#g" \
 		-e "s#(\`:|$app(/easy)?:)$oM([^.0-9]|\$)#\1${new%%.*}\3#g"
