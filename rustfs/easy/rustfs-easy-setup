@@ -32,5 +32,5 @@ RUSTFS_ACCESS_KEY=admin
 RUSTFS_SECRET_KEY=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
 ENV
 mv "$config.tmp" "$config"
-systemctl reload-or-restart --no-block caddy
+systemctl restart --no-block caddy
 systemctl start --no-block rustfs

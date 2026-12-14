@@ -9,7 +9,7 @@
 Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image on your preferred cloud or bare metal platform.
 
 Grafana will not start until `/etc/grafana/grafana.ini` exists, and [Caddy](https://caddyserver.com) serves it over HTTPS once you add a site for it in `/etc/caddy/Caddyfile.d/grafana.caddyfile`.
-Either add both to your derived image or SSH in after boot to write them (and then run `sudo systemctl start grafana` and `sudo systemctl reload caddy`).
+Either add both to your derived image or SSH in after boot to write them (and then run `sudo systemctl start grafana` and `sudo systemctl restart caddy`).
 
 ```Containerfile
 FROM us.kheeper.com/bootc/grafana:13
@@ -65,7 +65,7 @@ gcloud compute firewall-rules create grafana --target-tags grafana \
   --allow tcp:80,tcp:443
 ```
 
-Then you can `ssh admin@<IP>`, write both files and the push token, and run `sudo systemctl start grafana`, `sudo systemctl restart push-auth` and `sudo systemctl reload caddy`.
+Then you can `ssh admin@<IP>`, write both files and the push token, and run `sudo systemctl start grafana`, `sudo systemctl restart push-auth` and `sudo systemctl restart caddy`.
 
 No domain name? [grafana/easy](easy) configures itself for `https://<IP>` with a Let's Encrypt IP certificate.
 

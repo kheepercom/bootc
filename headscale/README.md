@@ -9,7 +9,7 @@
 Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image on your preferred cloud or bare metal platform.
 
 Headscale will not start until `/etc/headscale/config.yaml` exists, and [Caddy](https://caddyserver.com) serves it over HTTPS once you add a site for it in `/etc/caddy/Caddyfile.d/headscale.caddyfile`.
-Either add both to your derived image or SSH in after boot to write them (and then run `sudo systemctl start headscale` and `sudo systemctl reload caddy`).
+Either add both to your derived image or SSH in after boot to write them (and then run `sudo systemctl start headscale` and `sudo systemctl restart caddy`).
 
 ```Containerfile
 FROM us.kheeper.com/bootc/headscale:0.29
@@ -60,7 +60,7 @@ gcloud compute firewall-rules create headscale --target-tags headscale \
   --allow tcp:80,tcp:443,udp:3478
 ```
 
-Then you can `ssh admin@<IP>`, write both files, run `sudo systemctl start headscale` and `sudo systemctl reload caddy`, and add users and nodes with `sudo headscale`.
+Then you can `ssh admin@<IP>`, write both files, run `sudo systemctl start headscale` and `sudo systemctl restart caddy`, and add users and nodes with `sudo headscale`.
 
 No domain name? [headscale/easy](easy) configures itself for `https://<IP>` with a Let's Encrypt IP certificate.
 

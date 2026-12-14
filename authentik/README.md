@@ -9,7 +9,7 @@
 Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image on your preferred cloud or bare metal platform.
 
 authentik will not start until `/etc/authentik/authentik.env` exists, and [Caddy](https://caddyserver.com) serves it over HTTPS once you add a site for it in `/etc/caddy/Caddyfile.d/authentik.caddyfile`.
-Either add both to your derived image or SSH in after boot to write them (and then run `sudo systemctl start authentik-server authentik-worker` and `sudo systemctl reload caddy`).
+Either add both to your derived image or SSH in after boot to write them (and then run `sudo systemctl start authentik-server authentik-worker` and `sudo systemctl restart caddy`).
 
 ```Containerfile
 FROM us.kheeper.com/bootc/authentik:2026.11
@@ -68,7 +68,7 @@ gcloud compute firewall-rules create authentik --target-tags authentik \
   --allow tcp:80,tcp:443
 ```
 
-Then you can `ssh admin@<IP>`, write both files, and run `sudo systemctl start authentik-server authentik-worker` and `sudo systemctl reload caddy`.
+Then you can `ssh admin@<IP>`, write both files, and run `sudo systemctl start authentik-server authentik-worker` and `sudo systemctl restart caddy`.
 
 No domain name or database? [authentik/easy](easy) configures itself for `https://<IP>` with a local PostgreSQL and a Let's Encrypt IP certificate.
 

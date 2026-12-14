@@ -1,8 +1,11 @@
 {
+	# Any local process could use the admin API to change sites and read keys.
+	admin off
 	import Caddyfile.d/*.options
 }
 
-# Add sites in Caddyfile.d/*.caddyfile and global options in Caddyfile.d/*.options.
+# Add sites in Caddyfile.d/*.caddyfile and global options in Caddyfile.d/*.options,
+# and then restart caddy.
 #
 # A site at an IP address gets a Let's Encrypt certificate with "import ip-cert".
 # Let's Encrypt issues IP certificates only under its shortlived profile, for

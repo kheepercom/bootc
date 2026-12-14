@@ -1,1 +1,0 @@
-(portcon tcp 2019 (system_u object_r http_port_t ((s0) (s0))))

@@ -27,5 +27,5 @@ SIGNUPS_ALLOWED=false
 ADMIN_TOKEN='$(/usr/libexec/argon2id <<<"$token")'
 ENV
 mv "$config.tmp" "$config"
-systemctl reload-or-restart --no-block caddy
+systemctl restart --no-block caddy
 systemctl start --no-block vaultwarden

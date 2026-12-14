@@ -70,5 +70,5 @@ ${ip} {
 }
 CADDY
 echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/forgejo.options
-systemctl reload-or-restart --no-block caddy
+systemctl restart --no-block caddy
 systemctl start --no-block forgejo
