@@ -5,6 +5,9 @@ ConditionPathExists=/etc/hq/hq.env
 
 [Service]
 Type=oneshot
+# Skip, rather than fail, until authentik has made its tables and headscale answers.
+ExecCondition=/usr/bin/runuser -u postgres -- psql -qAt authentik -c "SELECT FROM authentik_core_user LIMIT 1"
+ExecCondition=/bin/sh -c "headscale users list >/dev/null"
 ExecStart=/usr/libexec/hq-revoke
 # Log what's revoked, not each run.
 SyslogLevel=notice

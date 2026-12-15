@@ -34,7 +34,7 @@ DELETE FROM devices WHERE user_uuid IN (SELECT uuid FROM gone)
 	RETURNING 'Vaultwarden: logged out ' || (SELECT email FROM gone WHERE uuid = user_uuid) || ' on ' || name;
 SQL
 
-headscale nodes list -o json | jq -r --arg active "$active" '.[]
+headscale nodes list -o json | jq -r --arg active "$active" '(. // [])[]
 	| select(.user.provider == "oidc" and (.user.provider_id | split("/") | last | IN($active | split(",")[]) | not))
 	| "\(.id) \(.given_name) \(.user.name)"' |
 	while read -r id device user; do
