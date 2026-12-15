@@ -59,7 +59,15 @@ bao kv put secret/deploy token=...
 
 Give each machine or workflow its own [policy](https://openbao.org/docs/concepts/policies/) and [login](https://openbao.org/docs/auth/). CI jobs can use the OIDC tokens they already have, with the [JWT method](https://openbao.org/docs/auth/jwt/).
 
-OpenBao unseals itself on boot with a key in `/var/lib/hq`, so its secrets are only as safe as root on this server. Its root token and recovery key are in `/var/lib/hq/openbao_init.json`, for when authentik is down. Don't revoke that token: `hq-openbao.service` uses it on each boot.
+OpenBao unseals itself on boot with a key in `/var/lib/hq`, encrypted with the server's TPM where it has one, so a copy of the disk or a backup can't unseal it. Its secrets are still only as safe as root on this server.
+Keep a copy of the key somewhere else, like your Vaultwarden, to restore a backup on another server, where you paste it in again:
+
+```sh
+sudo systemd-creds decrypt --name=unseal_key /var/lib/hq/openbao_unseal_key.cred
+tr -d '\n' | sudo systemd-creds encrypt --name=unseal_key - /var/lib/hq/openbao_unseal_key.cred
+```
+
+Its root token and recovery key are in `/var/lib/hq/openbao_init.json`, for when authentik is down. Don't revoke that token: `hq-openbao.service` uses it on each boot.
 
 Each request is logged to the journal, with secrets hashed: `sudo journalctl -u openbao`.
 
@@ -100,4 +108,4 @@ Use full names like `bao.internal.example.com`, not just `bao`, which is whichev
 headscale starts once authentik is up, since it needs it to log users in. Devices already connected to each other stay connected while it's down.
 
 Everything to back up is in `/var/lib`: `authentik`, `forgejo`, `hq`, `openbao`, `pgsql`, `private/headscale` and `private/vaultwarden`.
-`hq` has the key to `openbao`, which can't be read without it.
+`openbao` can't be read without the copy of its key you keep elsewhere.

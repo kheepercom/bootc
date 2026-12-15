@@ -20,7 +20,9 @@ forgejo=$(secret forgejo_client)
 headscale=$(secret headscale_client)
 vaultwarden=$(secret vaultwarden_client)
 openbao=$(secret openbao_client)
-secret openbao_unseal_key >/dev/null
+# Bound to the TPM, where there is one, so a copy of the disk can't unseal OpenBao.
+[ -s "$dir/openbao_unseal_key.cred" ] ||
+	random | tr -d ' \n' | systemd-creds encrypt --name=unseal_key - "$dir/openbao_unseal_key.cred"
 key=$(secret authentik_secret_key)
 if [ -n "${CREDENTIALS_DIRECTORY:-}" ]; then
 	admin=$(cat "$CREDENTIALS_DIRECTORY/hq.admin_password")
