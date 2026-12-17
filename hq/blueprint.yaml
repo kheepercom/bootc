@@ -15,10 +15,6 @@ entries:
   - model: authentik_blueprints.metaapplyblueprint
     attrs:
       identifiers:
-        name: Default - Provider authorization flow (implicit consent)
-  - model: authentik_blueprints.metaapplyblueprint
-    attrs:
-      identifiers:
         name: Default - Provider invalidation flow
   - model: authentik_blueprints.metaapplyblueprint
     attrs:
@@ -125,12 +121,34 @@ entries:
       expression: |
         return {"email": request.user.email, "email_verified": True}
 
+  # Each login to an app asks first, showing who you're signing in as.
+  - model: authentik_stages_consent.consentstage
+    id: consent
+    identifiers:
+      name: hq-consent
+    attrs:
+      mode: always_require
+  - model: authentik_flows.flow
+    id: authorize
+    identifiers:
+      slug: hq-authorization
+    attrs:
+      name: Sign in to an app
+      title: Sign in to %(app)s?
+      designation: authorization
+      authentication: require_authenticated
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      order: 0
+      stage: !KeyOf consent
+      target: !KeyOf authorize
+
   - model: authentik_providers_oauth2.oauth2provider
     id: forgejo
     identifiers:
       name: forgejo
     attrs: &provider
-      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      authorization_flow: !KeyOf authorize
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
       client_type: confidential
@@ -197,14 +215,8 @@ entries:
       meta_icon: hq/vaultwarden.png
       meta_launch_url: https://warden.internal.@DOMAIN@
 
-  # Asks every time, so a login link someone else sends can't join their device
-  # to the tailnet as you.
-  - model: authentik_stages_consent.consentstage
-    id: tailnet-consent
-    identifiers:
-      name: hq-tailnet-consent
-    attrs:
-      mode: always_require
+  # Says what a tailnet login does, so you don't let a login link someone else
+  # sends join their device as you.
   - model: authentik_flows.flow
     id: tailnet
     identifiers:
@@ -217,7 +229,7 @@ entries:
   - model: authentik_flows.flowstagebinding
     identifiers:
       order: 0
-      stage: !KeyOf tailnet-consent
+      stage: !KeyOf consent
       target: !KeyOf tailnet
   - model: authentik_providers_oauth2.oauth2provider
     id: headscale
