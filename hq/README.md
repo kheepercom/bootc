@@ -30,7 +30,7 @@ Open 80/tcp, 443/tcp, 3478/udp (headscale's STUN) and 41641/udp (the host's own 
 
 ## First steps
 
-1. Log in to `https://auth.example.com` as `akadmin`, with the password from `sudo cat /var/lib/hq/admin_password`. It has you set up a passkey or authenticator app, as it does each user the first time they log in. Change the password, and add your users, each with an email address.
+1. Log in to `https://auth.example.com` as `akadmin`, with the password from `sudo cat /var/lib/hq/admin_password`. It has you set up a passkey or authenticator app, as it does each user the first time they log in. Change the password, and add your users, each with an email address. Send each one the link from "Create recovery link" on their page under Directory > Users, where they set up MFA and pick a password. The same link resets a forgotten password, after their MFA.
 2. Join a device to the tailnet with `tailscale up --login-server https://headscale.example.com`. authentik asks each time before it adds a device to your account, so don't agree unless you just started that login yourself.
 3. From the tailnet, log in to `https://warden.internal.example.com` with "Use single sign-on". Everyone still picks a master password, which authentik never sees and nobody can reset. Bitwarden's apps work with that server URL, and keep showing the passwords they last synced while off the tailnet.
 

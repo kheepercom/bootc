@@ -32,9 +32,14 @@ entries:
     attrs:
       identifiers:
         name: Default - WebAuthn MFA setup flow
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - Brand
 
   # By default authentik skips MFA for users who haven't set it up.
   - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    id: mfa
     identifiers:
       name: default-authentication-mfa-validation
     attrs:
@@ -42,6 +47,70 @@ entries:
       configuration_stages:
         - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
         - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
+
+  # Behind the recovery links admins make under Directory > Users, for a new
+  # user's first login or a forgotten password. MFA comes first, so a link alone
+  # can't change the password of someone who has it.
+  - model: authentik_flows.flow
+    id: recovery
+    identifiers:
+      slug: hq-recovery
+    attrs:
+      name: Set your password
+      title: Set your password
+      designation: recovery
+      authentication: require_unauthenticated
+  - model: authentik_stages_prompt.prompt
+    id: password
+    identifiers:
+      name: hq-recovery-password
+    attrs:
+      field_key: password
+      label: Password
+      type: password
+      required: true
+      placeholder: Password
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: password-repeat
+    identifiers:
+      name: hq-recovery-password-repeat
+    attrs:
+      field_key: password_repeat
+      label: Password (repeat)
+      type: password
+      required: true
+      placeholder: Password (repeat)
+      order: 1
+  - model: authentik_stages_prompt.promptstage
+    id: recovery-prompt
+    identifiers:
+      name: hq-recovery-password
+    attrs:
+      fields: [!KeyOf password, !KeyOf password-repeat]
+  - model: authentik_stages_user_write.userwritestage
+    id: recovery-write
+    identifiers:
+      name: hq-recovery-write
+    attrs:
+      user_creation_mode: never_create
+  - model: authentik_stages_user_login.userloginstage
+    id: recovery-login
+    identifiers:
+      name: hq-recovery-login
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf recovery, stage: !KeyOf mfa, order: 10}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf recovery, stage: !KeyOf recovery-prompt, order: 20}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf recovery, stage: !KeyOf recovery-write, order: 30}
+  - model: authentik_flows.flowstagebinding
+    identifiers: {target: !KeyOf recovery, stage: !KeyOf recovery-login, order: 40}
+  - model: authentik_brands.brand
+    identifiers:
+      domain: authentik-default
+    attrs:
+      flow_recovery: !KeyOf recovery
 
   # headscale and Vaultwarden want verified addresses, which authentik never
   # claims. Only admins can set a user's address unless that's changed in

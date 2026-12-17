@@ -4,7 +4,7 @@
 
 | Name | |
 | ---- | - |
-| `auth.<domain>` | authentik, for users and groups. Log in first as `akadmin` with `hq.admin_password`. Everyone sets up a passkey or authenticator app at their first login. |
+| `auth.<domain>` | authentik, for users and groups. Log in first as `akadmin` with `hq.admin_password`. Send new users the link from "Create recovery link" on their page under Directory > Users; they set up a passkey or authenticator app and pick a password. |
 | `headscale.<domain>` | headscale, the tailnet's control server: `tailscale up --login-server https://headscale.<domain>` |
 | `bao.internal.<domain>` | OpenBao, for machines' secrets. authentik's admins log in with `bao login -method=oidc`, only from the tailnet. |
 | `forgejo.internal.<domain>` | Forgejo, only from the tailnet. It has no Actions runners. |
