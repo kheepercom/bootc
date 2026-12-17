@@ -147,6 +147,7 @@ entries:
         - matching_mode: strict
           url: https://forgejo.internal.@DOMAIN@/user/oauth2/authentik/callback
   - model: authentik_core.application
+    id: forgejo-app
     identifiers:
       slug: forgejo
     attrs:
@@ -167,6 +168,7 @@ entries:
         - matching_mode: strict
           url: http://localhost:8250/oidc/callback
   - model: authentik_core.application
+    id: openbao-app
     identifiers:
       slug: openbao
     attrs:
@@ -186,6 +188,7 @@ entries:
         - matching_mode: strict
           url: https://warden.internal.@DOMAIN@/identity/connect/oidc-signin
   - model: authentik_core.application
+    id: vaultwarden-app
     identifiers:
       slug: vaultwarden
     attrs:
@@ -229,9 +232,31 @@ entries:
         - matching_mode: strict
           url: https://headscale.@DOMAIN@/oidc/callback
   - model: authentik_core.application
+    id: headscale-app
     identifiers:
       slug: headscale
     attrs:
       name: Tailnet
       provider: !KeyOf headscale
       meta_launch_url: blank://blank
+
+  # akadmin is for setting up authentik, so the apps' first user, and their
+  # admin, is someone's own account rather than one everyone shares.
+  - model: authentik_policies_expression.expressionpolicy
+    id: not-akadmin
+    identifiers:
+      name: "hq: not akadmin"
+    attrs:
+      expression: |
+        if request.user.username != "akadmin":
+            return True
+        ak_message("akadmin is only for setting up authentik. Add a user for yourself under Directory > Users, put it in authentik Admins, and log in as that.")
+        return False
+  - model: authentik_policies.policybinding
+    identifiers: {policy: !KeyOf not-akadmin, target: !KeyOf headscale-app, order: 0}
+  - model: authentik_policies.policybinding
+    identifiers: {policy: !KeyOf not-akadmin, target: !KeyOf forgejo-app, order: 0}
+  - model: authentik_policies.policybinding
+    identifiers: {policy: !KeyOf not-akadmin, target: !KeyOf openbao-app, order: 0}
+  - model: authentik_policies.policybinding
+    identifiers: {policy: !KeyOf not-akadmin, target: !KeyOf vaultwarden-app, order: 0}
