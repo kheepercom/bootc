@@ -24,6 +24,12 @@ UPDATE "user" SET prohibit_login = true
 	RETURNING 'Forgejo: disabled ' || name;
 SQL
 
+# hq-forgejo's placeholder first user, once there's someone else.
+if [ -n "$(sql forgejo -c "SELECT 1 FROM \"user\" WHERE lower_name = 'hq' AND EXISTS (SELECT FROM \"user\" WHERE lower_name <> 'hq')")" ]; then
+	runuser -u git -- /usr/bin/forgejo --config /etc/forgejo/app.ini --work-path /var/lib/forgejo admin user delete --username hq >/dev/null
+	echo "Forgejo: deleted the placeholder user hq"
+fi
+
 sqlite3 -bail "file:/var/lib/private/vaultwarden/db.sqlite3?mode=rw" <<SQL
 .timeout 5000
 CREATE TEMP VIEW gone AS SELECT uuid, email FROM users JOIN sso_users ON user_uuid = uuid

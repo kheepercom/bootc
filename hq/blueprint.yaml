@@ -57,9 +57,9 @@ entries:
         return {"email": request.user.email, "email_verified": True}
 
   - model: authentik_providers_oauth2.oauth2provider
-    id: headscale
+    id: forgejo
     identifiers:
-      name: headscale
+      name: forgejo
     attrs: &provider
       authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
@@ -72,25 +72,6 @@ entries:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-offline_access]]
         - !KeyOf email
-      client_id: headscale
-      client_secret: "@HEADSCALE_SECRET@"
-      redirect_uris:
-        - matching_mode: strict
-          url: https://headscale.@DOMAIN@/oidc/callback
-  - model: authentik_core.application
-    identifiers:
-      slug: headscale
-    attrs:
-      name: Tailnet
-      provider: !KeyOf headscale
-      meta_launch_url: blank://blank
-
-  - model: authentik_providers_oauth2.oauth2provider
-    id: forgejo
-    identifiers:
-      name: forgejo
-    attrs:
-      <<: *provider
       client_id: forgejo
       client_secret: "@FORGEJO_SECRET@"
       redirect_uris:
@@ -102,6 +83,7 @@ entries:
     attrs:
       name: Forgejo
       provider: !KeyOf forgejo
+      meta_icon: hq/forgejo.svg
       meta_launch_url: https://forgejo.internal.@DOMAIN@
 
   - model: authentik_providers_oauth2.oauth2provider
@@ -140,4 +122,47 @@ entries:
     attrs:
       name: Vaultwarden
       provider: !KeyOf vaultwarden
+      meta_icon: hq/vaultwarden.png
       meta_launch_url: https://warden.internal.@DOMAIN@
+
+  # Asks every time, so a login link someone else sends can't join their device
+  # to the tailnet as you.
+  - model: authentik_stages_consent.consentstage
+    id: tailnet-consent
+    identifiers:
+      name: hq-tailnet-consent
+    attrs:
+      mode: always_require
+  - model: authentik_flows.flow
+    id: tailnet
+    identifiers:
+      slug: hq-tailnet-authorization
+    attrs:
+      name: Add a device to the tailnet
+      title: Add a device to your tailnet?
+      designation: authorization
+      authentication: require_authenticated
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      order: 0
+      stage: !KeyOf tailnet-consent
+      target: !KeyOf tailnet
+  - model: authentik_providers_oauth2.oauth2provider
+    id: headscale
+    identifiers:
+      name: headscale
+    attrs:
+      <<: *provider
+      authorization_flow: !KeyOf tailnet
+      client_id: headscale
+      client_secret: "@HEADSCALE_SECRET@"
+      redirect_uris:
+        - matching_mode: strict
+          url: https://headscale.@DOMAIN@/oidc/callback
+  - model: authentik_core.application
+    identifiers:
+      slug: headscale
+    attrs:
+      name: Tailnet
+      provider: !KeyOf headscale
+      meta_launch_url: blank://blank

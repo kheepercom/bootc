@@ -4,8 +4,9 @@ set -euo pipefail
 
 forgejo() { runuser -u git -- /usr/bin/forgejo --config /etc/forgejo/app.ini --work-path /var/lib/forgejo "$@"; }
 
-# Forgejo makes its first user an admin, so that's one nobody can log in as.
-[ -n "$(forgejo admin user list | awk '$2 == "hq"')" ] ||
+# Forgejo makes its first user an admin, so that's one nobody can log in as,
+# until hq-revoke deletes it once someone has logged in.
+[ -n "$(forgejo admin user list | awk 'NR > 1')" ] ||
 	forgejo admin user create --username hq --email "hq@$DOMAIN" --random-password >/dev/null
 
 id=$(forgejo admin auth list | awk '$2 == "authentik" { print $1 }')

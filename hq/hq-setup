@@ -48,6 +48,9 @@ render 0644 openbao.hcl /etc/openbao.d/openbao.hcl
 render 0644 hq.caddyfile /etc/caddy/Caddyfile.d/hq.caddyfile
 render 0600 blueprint.yaml "$dir/blueprints/hq.yaml"
 chown -R 1000:1000 "$dir/blueprints" # the container's user
+mkdir -p /var/lib/authentik/media/public/hq
+cp /usr/share/hq/icons/* /var/lib/authentik/media/public/hq # unlike install, keeps podman's SELinux label
+chown -R 1000:1000 /var/lib/authentik/media
 
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 -q <<SQL
 SELECT 'CREATE ROLE authentik LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authentik')\gexec

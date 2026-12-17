@@ -31,7 +31,7 @@ Open 80/tcp, 443/tcp, 3478/udp (headscale's STUN) and 41641/udp (the host's own 
 ## First steps
 
 1. Log in to `https://auth.example.com` as `akadmin`, with the password from `sudo cat /var/lib/hq/admin_password`. It has you set up a passkey or authenticator app, as it does each user the first time they log in. Change the password, and add your users, each with an email address.
-2. Join a device to the tailnet with `tailscale up --login-server https://headscale.example.com`.
+2. Join a device to the tailnet with `tailscale up --login-server https://headscale.example.com`. authentik asks each time before it adds a device to your account, so don't agree unless you just started that login yourself.
 3. From the tailnet, log in to `https://warden.internal.example.com` with "Use single sign-on". Everyone still picks a master password, which authentik never sees and nobody can reset. Bitwarden's apps work with that server URL, and keep showing the passwords they last synced while off the tailnet.
 
 Keep an SSH key somewhere other than this server's Vaultwarden. With it, you can get a link that logs you in without a password or MFA for the next 10 minutes:
@@ -42,7 +42,7 @@ sudo podman exec authentik-worker ak create_recovery_key 10 akadmin
 
 ## Forgejo
 
-Users get an account the first time they log in through authentik, and authentik's admins are admins. There are no passwords in Forgejo, so git over HTTPS needs an access token. Git over SSH goes through the host's sshd, which only lets the `git` user in from the tailnet.
+Users get an account the first time they log in through authentik, and authentik's admins are admins. Until someone has, a placeholder user, `hq`, holds the first account, which Forgejo would otherwise make an admin. There are no passwords in Forgejo, so git over HTTPS needs an access token. Git over SSH goes through the host's sshd, which only lets the `git` user in from the tailnet.
 
 Actions has no runners here. Run [forgejo/runner](../forgejo/runner) on another host that's [on the tailnet](#notes).
 The two URLs that clouds like AWS fetch to verify the OIDC tokens of Actions jobs, under `/api/actions/.well-known/`, are public.

@@ -22,6 +22,14 @@ RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/ca
 	&& /mnt/lib/postgresql/install
 
 COPY blueprint.yaml forgejo.ini headscale.yaml hq.caddyfile openbao.hcl policy.json /usr/share/hq/
+# Icons for authentik's list of apps, which is public, unlike the apps.
+# Forgejo won't run as root.
+RUN install -d -o nobody /tmp/forgejo \
+	&& setpriv --reuid=nobody --regid=nobody --clear-groups \
+		forgejo --work-path /tmp/forgejo --config /dev/null embedded extract --destination /tmp/forgejo public/assets/img/logo.svg >/dev/null \
+	&& install -D -m 0644 /tmp/forgejo/public/assets/img/logo.svg /usr/share/hq/icons/forgejo.svg \
+	&& install -m 0644 /usr/share/vaultwarden/web-vault/images/apple-touch-icon.png /usr/share/hq/icons/vaultwarden.png \
+	&& rm -rf /tmp/forgejo
 COPY --chmod=0755 hq-setup hq-tailnet hq-forgejo hq-openbao hq-revoke /usr/libexec/
 COPY hq-setup.service hq-tailnet.service hq-forgejo.service hq-openbao.service hq-revoke.service hq-revoke.timer /usr/lib/systemd/system/
 COPY forgejo.conf /usr/lib/systemd/system/forgejo.service.d/hq.conf
