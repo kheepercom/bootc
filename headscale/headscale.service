@@ -1,5 +1,6 @@
 [Unit]
-After=network.target
+Requires=headscale-credentials.service
+After=network.target headscale-credentials.service
 Description=headscale coordination server for Tailscale
 X-Restart-Triggers=/etc/headscale/config.yaml
 ConditionPathExists=/etc/headscale/config.yaml
@@ -11,6 +12,7 @@ ExecStart=/usr/bin/headscale serve
 ExecReload=/usr/bin/kill -HUP $MAINPID
 Restart=always
 RestartSec=5
+ImportCredential=headscale.*
 
 WorkingDirectory=/var/lib/headscale
 ReadWritePaths=/var/lib/headscale

@@ -28,7 +28,15 @@ listen_addr: 127.0.0.1:8080
 trusted_proxies:
   - 127.0.0.1/32
   - ::1/128
+noise:
+  private_key_path: /run/credentials/headscale.service/headscale.noise_private_key
+derp:
+  server:
+    private_key_path: /run/credentials/headscale.service/headscale.derp_private_key
 ```
+
+`headscale-credentials.service` makes those two keys on first boot, encrypted with the TPM where there is one, in `/etc/credstore.encrypted`.
+They only decrypt on that host, so keep copies elsewhere, from `sudo systemd-creds decrypt /etc/credstore.encrypted/<name> -`, to restore a backup on another one.
 
 ```caddy
 headscale.example.com {
