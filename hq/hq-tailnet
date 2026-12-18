@@ -1,7 +1,8 @@
 #!/bin/bash
-# Joins this host to its own tailnet as hq and has MagicDNS resolve bao, forgejo
-# and warden under internal to it too.
+# Joins this host to its own tailnet as hq and has MagicDNS resolve bao, code
+# and warden under INTERNAL_DOMAIN to it too.
 set -euo pipefail
+: "${INTERNAL_DOMAIN:=internal.$DOMAIN}"
 
 headscale health >/dev/null # or a policy that's there would look missing
 headscale policy get >/dev/null 2>&1 || headscale policy set -f /usr/share/hq/policy.json
@@ -15,6 +16,6 @@ if [ "$(tailscale debug prefs | jq -r .ControlURL)" != "$server" ] ||
 fi
 
 ips=$(tailscale ip)
-jq -Rn --arg domain "internal.$DOMAIN" \
-	'[inputs | {name: ("bao", "forgejo", "warden" | "\(.).\($domain)"), type: (if contains(":") then "AAAA" else "A" end), value: .}]' \
+jq -Rn --arg domain "$INTERNAL_DOMAIN" \
+	'[inputs | {name: ("bao", "code", "warden" | "\(.).\($domain)"), type: (if contains(":") then "AAAA" else "A" end), value: .}]' \
 	<<<"$ips" >/etc/headscale/extra-records.json

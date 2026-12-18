@@ -28,7 +28,7 @@ node:
   expiry: 90d # tagged nodes, like hq, don't expire
 dns:
   magic_dns: true
-  base_domain: internal.@DOMAIN@
+  base_domain: @INTERNAL_DOMAIN@
   override_local_dns: false
   extra_records_path: /etc/headscale/extra-records.json
 policy:

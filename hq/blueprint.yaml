@@ -163,7 +163,7 @@ entries:
       client_secret: "@FORGEJO_SECRET@"
       redirect_uris:
         - matching_mode: strict
-          url: https://forgejo.internal.@DOMAIN@/user/oauth2/authentik/callback
+          url: https://code.@INTERNAL_DOMAIN@/user/oauth2/authentik/callback
   - model: authentik_core.application
     id: forgejo-app
     identifiers:
@@ -172,7 +172,7 @@ entries:
       name: Forgejo
       provider: !KeyOf forgejo
       meta_icon: hq/forgejo.svg
-      meta_launch_url: https://forgejo.internal.@DOMAIN@
+      meta_launch_url: https://code.@INTERNAL_DOMAIN@
 
   - model: authentik_providers_oauth2.oauth2provider
     id: openbao
@@ -204,7 +204,7 @@ entries:
       client_secret: "@VAULTWARDEN_SECRET@"
       redirect_uris:
         - matching_mode: strict
-          url: https://warden.internal.@DOMAIN@/identity/connect/oidc-signin
+          url: https://warden.@INTERNAL_DOMAIN@/identity/connect/oidc-signin
   - model: authentik_core.application
     id: vaultwarden-app
     identifiers:
@@ -213,7 +213,7 @@ entries:
       name: Vaultwarden
       provider: !KeyOf vaultwarden
       meta_icon: hq/vaultwarden.png
-      meta_launch_url: https://warden.internal.@DOMAIN@
+      meta_launch_url: https://warden.@INTERNAL_DOMAIN@
 
   # Says what a tailnet login does, so you don't let a login link someone else
   # sends join their device as you.

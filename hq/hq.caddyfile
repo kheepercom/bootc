@@ -19,11 +19,11 @@ headscale.@DOMAIN@ {
 	}
 }
 
-bao.internal.@DOMAIN@ {
+bao.@INTERNAL_DOMAIN@ {
 	import tailnet 127.0.0.1:8200
 }
 
-forgejo.internal.@DOMAIN@ {
+code.@INTERNAL_DOMAIN@ {
 	# Clouds fetch these to verify the OIDC tokens of Actions jobs. This compares
 	# the raw URI, since "path" also matches others that lead to them with "..".
 	@oidc vars {uri} /api/actions/.well-known/openid-configuration /api/actions/.well-known/keys
@@ -33,6 +33,6 @@ forgejo.internal.@DOMAIN@ {
 	import tailnet 127.0.0.1:3000
 }
 
-warden.internal.@DOMAIN@ {
+warden.@INTERNAL_DOMAIN@ {
 	import tailnet 127.0.0.1:8000
 }

@@ -1,5 +1,5 @@
 [Unit]
-Description=Configure authentik, Forgejo, headscale, OpenBao and Vaultwarden for DOMAIN
+Description=Configure authentik, Forgejo, headscale, OpenBao and Vaultwarden for DOMAIN and INTERNAL_DOMAIN
 Requires=postgresql.service
 After=postgresql.service
 Before=authentik-server.service authentik-worker.service forgejo.service headscale.service openbao.service vaultwarden.service caddy.service

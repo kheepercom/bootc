@@ -1,7 +1,9 @@
 #!/bin/bash
-# Configures each app, on every boot, to serve its name under DOMAIN and log
-# users in through authentik. Secrets are made once and kept in /var/lib/hq.
+# Configures each app, on every boot, to serve its name under DOMAIN or
+# INTERNAL_DOMAIN and log users in through authentik. Secrets are made once and
+# kept in /var/lib/hq.
 set -euo pipefail
+: "${INTERNAL_DOMAIN:=internal.$DOMAIN}"
 umask 077
 
 dir=/var/lib/hq
@@ -30,7 +32,7 @@ else
 	admin=$(secret admin_password)
 fi
 
-subst=(-e "s/@DOMAIN@/$DOMAIN/g" -e "s/@FORGEJO_SECRET@/$forgejo/" -e "s/@HEADSCALE_SECRET@/$headscale/"
+subst=(-e "s/@DOMAIN@/$DOMAIN/g" -e "s/@INTERNAL_DOMAIN@/$INTERNAL_DOMAIN/g" -e "s/@FORGEJO_SECRET@/$forgejo/" -e "s/@HEADSCALE_SECRET@/$headscale/"
 	-e "s/@OPENBAO_SECRET@/$openbao/" -e "s/@VAULTWARDEN_SECRET@/$vaultwarden/")
 # render <mode> <file> <destination>
 render() {
@@ -68,7 +70,7 @@ AUTHENTIK_BOOTSTRAP_PASSWORD=$admin
 ENV
 
 install -D -m 0600 /dev/stdin /etc/vaultwarden/vaultwarden.env <<ENV
-DOMAIN=https://warden.internal.$DOMAIN
+DOMAIN=https://warden.$INTERNAL_DOMAIN
 SIGNUPS_ALLOWED=false
 SSO_ENABLED=true
 SSO_ONLY=true

@@ -7,7 +7,14 @@
       "title": "Domain",
       "kheeper.confirm": true,
       "pattern": "^([a-z0-9-]+\\.)+[a-z]{2,}$",
-      "description": "The apps are served at auth, headscale, bao.internal, forgejo.internal and warden.internal under this domain, like auth.example.com. Point *.<domain>, or those five names, at the server. Pick one to keep: after a change, headscale and Vaultwarden see everyone as a new user."
+      "description": "authentik and headscale are served at auth and headscale under this domain, like auth.example.com. Point both at the server. Pick one to keep: after a change, headscale and Vaultwarden see everyone as a new user."
+    },
+    "internal_domain": {
+      "type": "string",
+      "title": "Internal domain",
+      "kheeper.confirm": true,
+      "pattern": "^([a-z0-9-]+\\.)+[a-z]{2,}$",
+      "description": "The tailnet's domain, where OpenBao, Forgejo and Vaultwarden are served at bao, code and warden, only from the tailnet. Defaults to internal.<domain>. Point those three names at the server too, for Let's Encrypt. On the tailnet, every name under it is a device or one of these, so it can't be the domain above or one that contains it."
     },
     "admin_password": {
       "type": "string",

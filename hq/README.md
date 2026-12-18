@@ -11,7 +11,7 @@ authentik signs people in to the rest, so you manage users in one place.
 | `auth.example.com` | authentik | Users, groups and MFA |
 | `headscale.example.com` | headscale | Joins devices to the tailnet, for any user |
 | `bao.internal.example.com` | OpenBao | Secrets for machines, managed by authentik's admins, only from the tailnet |
-| `forgejo.internal.example.com` | Forgejo | Git and packages, for any user, only from the tailnet |
+| `code.internal.example.com` | Forgejo | Git and packages, for any user, only from the tailnet |
 | `warden.internal.example.com` | Vaultwarden | Passwords, for any user, only from the tailnet |
 
 ## Launch
@@ -23,6 +23,8 @@ Point `*.example.com`, or the five names above, at the host, and set your domain
 ```sh
 DOMAIN=example.com
 ```
+
+The last three are under the tailnet's domain, `internal.example.com` unless you set another, like `INTERNAL_DOMAIN=example.net`. On the tailnet, every name under it is a device or one of these, so it can't be `DOMAIN` or a domain that contains it. Point its three names at the host too, for Let's Encrypt.
 
 Pick a domain to keep: headscale and Vaultwarden know users by authentik's address, so after a change they'd see everyone as someone new.
 

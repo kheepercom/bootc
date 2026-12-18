@@ -1,5 +1,5 @@
 # Rewritten from /usr/share/hq/openbao.hcl on each boot.
-api_addr     = "https://bao.internal.@DOMAIN@"
+api_addr     = "https://bao.@INTERNAL_DOMAIN@"
 cluster_addr = "http://127.0.0.1:8201"
 
 listener "tcp" {
