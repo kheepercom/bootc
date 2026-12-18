@@ -1,18 +1,20 @@
 #!/bin/bash
 # Initializes OpenBao on first boot, and has authentik's admins log in to it as
-# admins. Its root token stays in /var/lib/hq, next to the key that unseals it.
+# admins. Its root token stays in /var/lib/hq, encrypted like the key that
+# unseals it.
 set -euo pipefail
 
 export HOME=/root BAO_ADDR=http://127.0.0.1:8200
-init=/var/lib/hq/openbao_init.json
+init=/var/lib/hq/openbao_init.cred
 
 initialized=0
 bao operator init -status >/dev/null || initialized=$?
 if [ "$initialized" = 2 ]; then
-	bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json >"$init.tmp"
+	bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json |
+		systemd-creds encrypt --name=openbao_init - "$init.tmp"
 	mv "$init.tmp" "$init"
 fi
-BAO_TOKEN=$(jq -er .root_token "$init")
+BAO_TOKEN=$(systemd-creds decrypt --name=openbao_init "$init" - | jq -er .root_token)
 export BAO_TOKEN
 
 mounts=$(bao secrets list -format=json)
