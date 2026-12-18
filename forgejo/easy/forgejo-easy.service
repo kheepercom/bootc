@@ -2,7 +2,8 @@
 Description=Configure Forgejo for this host's public IP
 Wants=network-online.target
 After=network-online.target postgresql.service
-ConditionPathExists=!/etc/forgejo/app.ini
+ConditionPathExists=|!/etc/forgejo/app.ini
+ConditionPathExists=|/etc/forgejo/easy-setup
 StartLimitIntervalSec=0
 
 [Service]

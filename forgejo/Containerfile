@@ -11,7 +11,8 @@ RUN curl -fsSLo /usr/bin/forgejo https://codeberg.org/forgejo/forgejo/releases/d
 
 COPY forgejo.sysusers /usr/lib/sysusers.d/forgejo.conf
 COPY forgejo.tmpfiles /usr/lib/tmpfiles.d/forgejo.conf
-COPY forgejo.service /usr/lib/systemd/system/forgejo.service
+COPY forgejo.service forgejo-credentials.service /usr/lib/systemd/system/
+COPY --chmod=0755 forgejo-credentials /usr/libexec/
 RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install \
 	&& systemctl enable forgejo
 

@@ -28,6 +28,7 @@ DOMAIN = git.example.com
 ROOT_URL = https://git.example.com/
 HTTP_ADDR = 127.0.0.1
 HTTP_PORT = 3000
+LFS_JWT_SECRET_URI = file:///run/credentials/forgejo.service/forgejo.lfs_jwt_secret
 
 [database]
 DB_TYPE = postgres
@@ -39,6 +40,15 @@ SSL_MODE = verify-full
 
 [security]
 INSTALL_LOCK = true
+SECRET_KEY_URI = file:///run/credentials/forgejo.service/forgejo.secret_key
+INTERNAL_TOKEN_URI = file:///run/credentials/forgejo.service/forgejo.internal_token
+
+[oauth2]
+JWT_SECRET_URI = file:///run/credentials/forgejo.service/forgejo.jwt_secret
+JWT_SIGNING_PRIVATE_KEY_FILE = /run/credentials/forgejo.service/forgejo.jwt_key
+
+[actions]
+ID_TOKEN_SIGNING_PRIVATE_KEY_FILE = /run/credentials/forgejo.service/forgejo.id_token_key
 ```
 
 ```caddy
@@ -86,6 +96,20 @@ The image includes the official release binary (checksum pinned) and git, and ru
 
 Git over SSH goes through the host's sshd on port 22, alongside your own logins: Forgejo keeps `/var/lib/forgejo/.ssh/authorized_keys` up to date, so leave `START_SSH_SERVER` off.
 
-State lives in `/var/lib/forgejo`. Forgejo saves any secrets it has to generate into `/etc/forgejo/app.ini`, which then keeps later images' `app.ini` from replacing it, so put `SECRET_KEY`, `INTERNAL_TOKEN`, `JWT_SECRET` and `LFS_JWT_SECRET` from `forgejo generate secret` in yours.
+State lives in `/var/lib/forgejo`.
+`forgejo-credentials.service` makes Forgejo's secrets and signing keys once, as [systemd credentials](https://systemd.io/CREDENTIALS/) in `/etc/credstore.encrypted`, encrypted with the TPM where there is one, so they're never on disk in plain text.
+The config above reads them from where `forgejo.service` loads them; leave any of those lines out and Forgejo makes its own, saving secrets into `/etc/forgejo/app.ini`, which then keeps later images' `app.ini` from replacing it, and keys under `/var/lib/forgejo/data`.
+The `forgejo` CLI can only read them while Forgejo is running.
+
+A backup can't be restored on another server without the credentials, which only this one can decrypt.
+Keep a copy of each somewhere else, and encrypt it again on the new server:
+
+```sh
+sudo systemd-creds decrypt --name=forgejo.secret_key /etc/credstore.encrypted/forgejo.secret_key
+sudo systemd-creds encrypt --name=forgejo.secret_key - /etc/credstore.encrypted/forgejo.secret_key
+```
+
+Do the same for `forgejo.internal_token`, `forgejo.jwt_secret`, `forgejo.lfs_jwt_secret`, `forgejo.jwt_key` and `forgejo.id_token_key`.
+Without `forgejo.secret_key`, Actions secrets and two-factor logins can't be decrypted.
 
 The firewall opens 80/tcp (Let's Encrypt HTTP-01 and redirects) and 443/tcp.

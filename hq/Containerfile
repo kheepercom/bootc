@@ -7,7 +7,8 @@ FROM us.kheeper.com/bootc/authentik:2026
 COPY --from=forgejo /usr/bin/forgejo /usr/bin/
 COPY --from=forgejo /usr/lib/sysusers.d/forgejo.conf /usr/lib/sysusers.d/
 COPY --from=forgejo /usr/lib/tmpfiles.d/forgejo.conf /usr/lib/tmpfiles.d/
-COPY --from=forgejo /usr/lib/systemd/system/forgejo.service /usr/lib/systemd/system/
+COPY --from=forgejo /usr/lib/systemd/system/forgejo.service /usr/lib/systemd/system/forgejo-credentials.service /usr/lib/systemd/system/
+COPY --from=forgejo /usr/libexec/forgejo-credentials /usr/libexec/
 COPY --from=headscale /usr/bin/headscale /usr/bin/
 COPY --from=headscale /usr/lib/systemd/system/headscale.service /usr/lib/systemd/system/
 COPY --from=vaultwarden /usr/bin/vaultwarden /usr/bin/

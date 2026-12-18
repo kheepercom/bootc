@@ -1,7 +1,8 @@
 [Unit]
 Description=Forgejo
 Wants=network-online.target
-After=network-online.target
+Requires=forgejo-credentials.service
+After=network-online.target forgejo-credentials.service
 ConditionPathExists=/etc/forgejo/app.ini
 
 [Service]
@@ -12,6 +13,12 @@ Environment=USER=git HOME=/var/lib/forgejo
 ExecStart=/usr/bin/forgejo web --config /etc/forgejo/app.ini --work-path /var/lib/forgejo
 Restart=always
 RestartSec=5
+LoadCredentialEncrypted=forgejo.secret_key
+LoadCredentialEncrypted=forgejo.internal_token
+LoadCredentialEncrypted=forgejo.jwt_secret
+LoadCredentialEncrypted=forgejo.lfs_jwt_secret
+LoadCredentialEncrypted=forgejo.jwt_key
+LoadCredentialEncrypted=forgejo.id_token_key
 
 CapabilityBoundingSet=
 LockPersonality=true

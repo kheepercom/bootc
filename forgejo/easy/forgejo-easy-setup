@@ -2,12 +2,15 @@
 # Creates Forgejo's database and a config serving https://<public IP>, through
 # Caddy with a Let's Encrypt IP certificate, with git over the host's sshd, and
 # an admin named root with a random password that must be changed at first
-# login. Then starts Forgejo.
+# login. The admin is made once Forgejo is up, since the CLI reads the secrets
+# from forgejo.service's credentials, so /etc/forgejo/easy-setup marks a setup
+# to finish.
 set -euo pipefail
 
 ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
 config=/etc/forgejo/app.ini
-forgejo() { runuser -u git -- /usr/bin/forgejo --config "$config.tmp" --work-path /var/lib/forgejo "$@"; }
+creds=/run/credentials/forgejo.service
+forgejo() { runuser -u git -- /usr/bin/forgejo --config "$config" --work-path /var/lib/forgejo "$@"; }
 
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 -q <<'SQL'
 SELECT 'CREATE ROLE git LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'git')\gexec
@@ -15,6 +18,7 @@ SELECT 'CREATE DATABASE forgejo OWNER git' WHERE NOT EXISTS (SELECT FROM pg_data
 SQL
 
 install -d -m 0770 -g git /etc/forgejo
+touch /etc/forgejo/easy-setup
 install -m 0660 -g git /dev/null "$config.tmp"
 cat >"$config.tmp" <<INI
 APP_NAME = Forgejo
@@ -28,7 +32,7 @@ SSH_DOMAIN = ${ip}
 HTTP_ADDR = 127.0.0.1
 HTTP_PORT = 3000
 LFS_START_SERVER = true
-LFS_JWT_SECRET = $(/usr/bin/forgejo generate secret LFS_JWT_SECRET)
+LFS_JWT_SECRET_URI = file://$creds/forgejo.lfs_jwt_secret
 
 [database]
 DB_TYPE = postgres
@@ -38,11 +42,15 @@ USER = git
 
 [security]
 INSTALL_LOCK = true
-SECRET_KEY = $(/usr/bin/forgejo generate secret SECRET_KEY)
-INTERNAL_TOKEN = $(/usr/bin/forgejo generate secret INTERNAL_TOKEN)
+SECRET_KEY_URI = file://$creds/forgejo.secret_key
+INTERNAL_TOKEN_URI = file://$creds/forgejo.internal_token
 
 [oauth2]
-JWT_SECRET = $(/usr/bin/forgejo generate secret JWT_SECRET)
+JWT_SECRET_URI = file://$creds/forgejo.jwt_secret
+JWT_SIGNING_PRIVATE_KEY_FILE = $creds/forgejo.jwt_key
+
+[actions]
+ID_TOKEN_SIGNING_PRIVATE_KEY_FILE = $creds/forgejo.id_token_key
 
 [service]
 DISABLE_REGISTRATION = true
@@ -54,13 +62,6 @@ COOKIE_SECURE = true
 MODE = console
 INI
 
-forgejo migrate
-if ! forgejo admin user list --admin | awk 'NR > 1 { print $2 }' | grep -qx root; then
-	pw=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
-	forgejo admin user create --admin --username root --email root@localhost --password "$pw"
-	install -m 0600 /dev/null /etc/forgejo/root-password
-	echo "$pw" >/etc/forgejo/root-password
-fi
 mv "$config.tmp" "$config"
 
 cat >/etc/caddy/Caddyfile.d/forgejo.caddyfile <<CADDY
@@ -72,3 +73,12 @@ CADDY
 echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/forgejo.options
 systemctl restart --no-block caddy
 systemctl start --no-block forgejo
+
+curl -fsS --retry 60 --retry-delay 2 --retry-all-errors -o /dev/null http://127.0.0.1:3000/api/healthz
+if ! forgejo admin user list --admin | awk 'NR > 1 { print $2 }' | grep -qx root; then
+	pw=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
+	forgejo admin user create --admin --username root --email root@localhost --password "$pw"
+	install -m 0600 /dev/null /etc/forgejo/root-password
+	echo "$pw" >/etc/forgejo/root-password
+fi
+rm /etc/forgejo/easy-setup
