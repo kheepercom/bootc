@@ -1,6 +1,6 @@
 name: update
 
-# Bumps pinned upstream releases on main an hour before public's bootc.yml
+# Bumps pinned upstream releases on main an hour before sauce's bootc.yml
 # rebuilds, which only promotes after QA passes.
 on:
   schedule:
