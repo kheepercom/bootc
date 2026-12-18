@@ -10,8 +10,10 @@ init=/var/lib/hq/openbao_init.cred
 initialized=0
 bao operator init -status >/dev/null || initialized=$?
 if [ "$initialized" = 2 ]; then
-	bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json |
-		systemd-creds encrypt --name=openbao_init - "$init.tmp"
+	# Not piped: while OpenBao is still starting, -status also exits 2, and then
+	# this fails before anything is written.
+	keys=$(bao operator init -recovery-shares=1 -recovery-threshold=1 -format=json)
+	printf '%s' "$keys" | systemd-creds encrypt --name=openbao_init - "$init.tmp"
 	mv "$init.tmp" "$init"
 fi
 BAO_TOKEN=$(systemd-creds decrypt --name=openbao_init "$init" - | jq -er .root_token)
