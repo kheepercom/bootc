@@ -13,7 +13,7 @@ COPY --from=headscale /usr/bin/headscale /usr/bin/
 COPY --from=headscale /usr/lib/systemd/system/headscale.service /usr/lib/systemd/system/
 COPY --from=vaultwarden /usr/bin/vaultwarden /usr/bin/
 COPY --from=vaultwarden /usr/share/vaultwarden/ /usr/share/vaultwarden/
-COPY --from=vaultwarden /usr/lib/systemd/system/vaultwarden.service /usr/lib/systemd/system/
+COPY --from=vaultwarden /usr/lib/systemd/system/vaultwarden.service /usr/lib/systemd/system/vaultwarden-credentials.service /usr/lib/systemd/system/
 
 # Fedora's tailscale lags upstream's security releases.
 RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 \

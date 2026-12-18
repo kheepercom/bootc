@@ -69,7 +69,10 @@ No domain name? [vaultwarden/easy](easy) configures itself for `https://<IP>` wi
 
 The image includes upstream's static binary and web vault, copied from its Alpine container image (pinned by digest), run with a `DynamicUser` on 127.0.0.1:8000 behind Fedora's Caddy.
 
-State lives in `/var/lib/vaultwarden`, a symlink systemd manages into `/var/lib/private`: the SQLite database, attachments and the key that signs logins. Back it up.
+State lives in `/var/lib/vaultwarden`, a symlink systemd manages into `/var/lib/private`: the SQLite database and attachments. Back it up.
+
+`vaultwarden-credentials.service` makes the key that signs logins once, as a [systemd credential](https://systemd.io/CREDENTIALS/) in `/etc/credstore.encrypted/vaultwarden.rsa_key.pem`, encrypted with the TPM where there is one.
+It only decrypts on this server, so keep a copy elsewhere, from `sudo systemd-creds decrypt /etc/credstore.encrypted/vaultwarden.rsa_key.pem -`, and encrypt it again to restore a backup on another one. Without it, everyone just logs in again.
 
 `/etc/vaultwarden` is readable only by root.
 

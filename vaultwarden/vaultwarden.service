@@ -2,7 +2,8 @@
 Description=Vaultwarden
 Documentation=https://github.com/dani-garcia/vaultwarden/wiki
 Wants=network-online.target
-After=network-online.target
+Requires=vaultwarden-credentials.service
+After=network-online.target vaultwarden-credentials.service
 ConditionPathExists=/etc/vaultwarden/vaultwarden.env
 
 [Service]
@@ -14,6 +15,8 @@ Environment=WEB_VAULT_FOLDER=/usr/share/vaultwarden/web-vault
 Environment=ROCKET_ADDRESS=127.0.0.1
 Environment=ROCKET_PORT=8000
 Environment=IP_HEADER=X-Forwarded-For
+Environment=RSA_KEY_FILENAME=/run/credentials/vaultwarden.service/vaultwarden.rsa_key
+ImportCredential=vaultwarden.rsa_key.pem
 EnvironmentFile=/etc/vaultwarden/vaultwarden.env
 ExecStart=/usr/bin/vaultwarden
 Restart=on-failure
