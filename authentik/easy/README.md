@@ -30,14 +30,14 @@ gcloud compute firewall-rules create authentik --target-tags authentik \
 Once it's up, `ssh admin@<IP>`, get `akadmin`'s password and log in at `https://<IP>` as `akadmin`:
 
 ```sh
-sudo grep BOOTSTRAP_PASSWORD /etc/authentik/authentik.env
+sudo systemd-creds decrypt /etc/credstore.encrypted/authentik.bootstrap_password -
 ```
 
 ## How it works
 
-On first boot, if `/etc/authentik/authentik.env` doesn't exist, `authentik-easy.service` looks up the host's public IPv4 address with ifconfig.co, creates an `authentik` database in the local PostgreSQL, writes a config with a new secret key, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/authentik.caddyfile`.
+On first boot, if `/etc/authentik/authentik.env` doesn't exist, `authentik-easy.service` looks up the host's public IPv4 address with ifconfig.co, creates an `authentik` database in the local PostgreSQL, writes a config, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/authentik.caddyfile`.
 
-The config also sets `akadmin`'s password and an API token for it (`AUTHENTIK_BOOTSTRAP_TOKEN`), both applied only on first start: change the password, and delete the token in the admin interface if you don't use it.
+It also makes `akadmin`'s password and an API token for it as credentials, `authentik.bootstrap_password` and `authentik.bootstrap_token` in `/etc/credstore.encrypted`, and passes them to authentik's first start, which is the only one that uses them: change the password, and delete the token in the admin interface if you don't use it.
 
 Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting authentik.
 

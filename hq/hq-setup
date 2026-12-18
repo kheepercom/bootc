@@ -25,7 +25,6 @@ openbao=$(secret openbao_client)
 # Bound to the TPM, where there is one, so a copy of the disk can't unseal OpenBao.
 [ -s "$dir/openbao_unseal_key.cred" ] ||
 	random | tr -d ' \n' | systemd-creds encrypt --name=unseal_key - "$dir/openbao_unseal_key.cred"
-key=$(secret authentik_secret_key)
 if [ -n "${CREDENTIALS_DIRECTORY:-}" ]; then
 	admin=$(cat "$CREDENTIALS_DIRECTORY/hq.admin_password")
 else
@@ -60,14 +59,20 @@ SQL
 
 install -D -m 0600 /dev/stdin /etc/authentik/authentik.env <<ENV
 AUTHENTIK_WEB__BASE_URL=https://auth.$DOMAIN
-AUTHENTIK_SECRET_KEY=$key
 AUTHENTIK_POSTGRESQL__HOST=localhost
 AUTHENTIK_POSTGRESQL__NAME=authentik
 AUTHENTIK_POSTGRESQL__USER=authentik
 AUTHENTIK_POSTGRESQL__PASSWORD=$db
 AUTHENTIK_BOOTSTRAP_EMAIL=akadmin@$DOMAIN
-AUTHENTIK_BOOTSTRAP_PASSWORD=$admin
 ENV
+# authentik only uses the password to make akadmin, so it's only passed, in
+# memory, until then.
+akadmin=$(runuser -u postgres -- psql -d authentik -tAc "SELECT 1 FROM authentik_core_user WHERE username = 'akadmin'" 2>/dev/null || true)
+if [ -z "$akadmin" ]; then
+	echo "AUTHENTIK_BOOTSTRAP_PASSWORD=$admin" >/run/authentik/bootstrap.env
+else
+	: >/run/authentik/bootstrap.env
+fi
 
 install -D -m 0600 /dev/stdin /etc/vaultwarden/vaultwarden.env <<ENV
 DOMAIN=https://warden.$INTERNAL_DOMAIN

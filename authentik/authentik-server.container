@@ -1,7 +1,8 @@
 [Unit]
 Description=authentik server
 Wants=network-online.target
-After=network-online.target
+Requires=authentik-credentials.service
+After=network-online.target authentik-credentials.service
 ConditionPathExists=/etc/authentik/authentik.env
 
 [Container]
@@ -10,8 +11,12 @@ ContainerName=authentik-server
 Exec=server
 Network=host
 EnvironmentFile=/etc/authentik/authentik.env
+# Empty unless a setup script needs akadmin made with a password or token.
+EnvironmentFile=/run/authentik/bootstrap.env
+Environment=AUTHENTIK_SECRET_KEY=file:///run/secrets/secret_key
 Environment=AUTHENTIK_LISTEN__HTTP=127.0.0.1:9000 AUTHENTIK_LISTEN__HTTPS=127.0.0.1:9443 AUTHENTIK_LISTEN__METRICS=127.0.0.1:9300
 Volume=/var/lib/authentik:/data:z
+Volume=/run/authentik/secrets:/run/secrets:ro,z
 ShmSize=512m
 
 [Service]

@@ -112,4 +112,4 @@ headscale starts once authentik is up, since it needs it to log users in. Device
 
 Everything to back up is in `/var/lib`: `authentik`, `forgejo`, `hq`, `openbao`, `pgsql`, `private/headscale` and `private/vaultwarden`.
 `openbao` can't be read without the copies of its key and root token you keep elsewhere.
-Forgejo's secrets aren't in it either: keep copies of [its credentials](../forgejo/README.md#notes) too, and of headscale's and Vaultwarden's keys in `/etc/credstore.encrypted`.
+Forgejo's secrets aren't in it either: keep copies of [its credentials](../forgejo/README.md#notes) too, and of authentik's, headscale's and Vaultwarden's keys in `/etc/credstore.encrypted`.

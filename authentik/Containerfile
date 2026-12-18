@@ -9,6 +9,8 @@ RUN sed -i "s|@IMAGE@|ghcr.io/goauthentik/server@${DIGEST}|" /usr/share/containe
 	&& ln -s /usr/share/containers/systemd/authentik-server.container /usr/lib/bootc/bound-images.d/authentik.container
 
 COPY authentik.tmpfiles /usr/lib/tmpfiles.d/authentik.conf
+COPY authentik-credentials.service /usr/lib/systemd/system/
+COPY --chmod=0755 authentik-credentials /usr/libexec/
 RUN --mount=type=bind,from=lib,target=/mnt/lib --mount=type=cache,target=/var/cache/libdnf5 /mnt/lib/caddy/install
 
 RUN bootc container lint

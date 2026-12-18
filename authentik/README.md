@@ -24,7 +24,6 @@ authentik needs a PostgreSQL database:
 
 ```sh
 AUTHENTIK_WEB__BASE_URL=https://auth.example.com
-AUTHENTIK_SECRET_KEY=<random, at least 50 characters>
 AUTHENTIK_POSTGRESQL__HOST=db.example.com
 AUTHENTIK_POSTGRESQL__NAME=authentik
 AUTHENTIK_POSTGRESQL__USER=authentik
@@ -41,9 +40,11 @@ auth.example.com {
 
 Caddy gets and renews a Let's Encrypt certificate for the domain once its DNS points at the host.
 
-`AUTHENTIK_BOOTSTRAP_PASSWORD` sets the password of the `akadmin` user on first start; log in at `https://auth.example.com` with it.
+`AUTHENTIK_BOOTSTRAP_PASSWORD` sets the password of the `akadmin` user on first start; log in at `https://auth.example.com` with it. authentik only uses it then, so remove it from the file afterwards.
 Without it, anyone who reaches `/if/flow/initial-setup/` first gets to set it.
-Keep the secret key: sessions and signed tokens depend on it.
+`authentik-credentials.service` makes the secret key, which sessions and signed tokens depend on, on first boot, as a credential in `/etc/credstore.encrypted/authentik.secret_key`, encrypted with the TPM where there is one.
+Containers can't load credentials, so on each boot it decrypts the key into `/run/authentik/secrets`, which is only in memory, and both containers mount that.
+The key only decrypts on this server: keep a copy elsewhere, from `sudo systemd-creds decrypt /etc/credstore.encrypted/authentik.secret_key -`, to restore a backup on another one.
 See authentik's [configuration](https://docs.goauthentik.io/install-config/configuration/) for everything else.
 
 ## Alternative Quick Start
