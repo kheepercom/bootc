@@ -30,7 +30,7 @@ gcloud compute firewall-rules create postgres --target-tags postgres \
 Once it's up, `ssh admin@<IP>` and get the connection URL for the `app` database:
 
 ```sh
-sudo cat /etc/postgresql/url
+sudo systemd-creds decrypt /etc/credstore.encrypted/postgresql.url -
 
 # From another machine (libpq 16 or later)
 psql 'postgresql://app:<password>@<IP>/app?sslmode=verify-full&sslrootcert=system'

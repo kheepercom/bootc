@@ -30,7 +30,7 @@ gcloud compute firewall-rules create forgejo --target-tags forgejo \
 Once it's up, `ssh admin@<IP>`, get the password for Forgejo's `root` user and log in at `https://<IP>`, where you'll be asked to change it:
 
 ```sh
-sudo cat /etc/forgejo/root-password
+sudo systemd-creds decrypt /etc/credstore.encrypted/forgejo.root_password -
 ```
 
 Clone over SSH with `git clone git@<IP>:<owner>/<repo>.git` once you've added a key to your Forgejo account.

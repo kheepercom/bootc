@@ -78,7 +78,7 @@ curl -fsS --retry 60 --retry-delay 2 --retry-all-errors -o /dev/null http://127.
 if ! forgejo admin user list --admin | awk 'NR > 1 { print $2 }' | grep -qx root; then
 	pw=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
 	forgejo admin user create --admin --username root --email root@localhost --password "$pw"
-	install -m 0600 /dev/null /etc/forgejo/root-password
-	echo "$pw" >/etc/forgejo/root-password
+	install -d -m 0700 /etc/credstore.encrypted
+	printf %s "$pw" | systemd-creds encrypt --name=forgejo.root_password - /etc/credstore.encrypted/forgejo.root_password
 fi
 rm /etc/forgejo/easy-setup

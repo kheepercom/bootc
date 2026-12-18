@@ -30,7 +30,7 @@ gcloud compute firewall-rules create vaultwarden --target-tags vaultwarden \
 Signups are closed, so once it's up, `ssh admin@<IP>`, get the admin token and log in at `https://<IP>/admin`:
 
 ```sh
-sudo cat /etc/vaultwarden/admin-token
+sudo systemd-creds decrypt /etc/credstore.encrypted/vaultwarden.admin_token -
 ```
 
 Invite your email address under Users, then create your account with it at `https://<IP>` and point Bitwarden's apps at `https://<IP>` as a self-hosted server.
@@ -41,8 +41,8 @@ Without SMTP, invitations send no email; the invited address can sign up right a
 On first boot, if `/etc/vaultwarden/vaultwarden.env` doesn't exist, `vaultwarden-easy.service` looks up the host's public IPv4 address with ifconfig.co and writes:
 
 - `/etc/caddy/Caddyfile.d/vaultwarden.caddyfile`, having Caddy serve `https://<IP>` with a Let's Encrypt IP certificate.
-- `/etc/vaultwarden/vaultwarden.env`, with signups closed and an Argon2id hash of a random admin token, which it keeps in `/etc/vaultwarden/admin-token`.
+- `/etc/vaultwarden/vaultwarden.env`, with signups closed and an Argon2id hash of a random admin token, which it keeps encrypted, with the TPM where there is one, in `/etc/credstore.encrypted/vaultwarden.admin_token`.
 
 Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting Vaultwarden.
 
-Edit both files freely; they're never rewritten. Delete `/etc/vaultwarden/admin-token` once you've saved the token somewhere safe.
+Edit both files freely; they're never rewritten. Delete the token's credential once you've saved the token somewhere safe.

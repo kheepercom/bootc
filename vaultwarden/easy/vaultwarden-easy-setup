@@ -1,8 +1,8 @@
 #!/bin/bash
 # Configures Caddy to serve Vaultwarden at https://<public IP> with a Let's
 # Encrypt IP certificate, and Vaultwarden with signups closed and a random admin
-# token, which it keeps in /etc/vaultwarden/admin-token and gives Vaultwarden as
-# an Argon2id hash. Then starts both.
+# token, which it keeps as an encrypted credential and gives Vaultwarden as an
+# Argon2id hash. Then starts both.
 set -euo pipefail
 
 ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
@@ -17,8 +17,8 @@ ${ip} {
 CADDY
 echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/vaultwarden.options
 
-install -m 0600 /dev/null /etc/vaultwarden/admin-token
-echo "$token" >/etc/vaultwarden/admin-token
+install -d -m 0700 /etc/credstore.encrypted
+printf %s "$token" | systemd-creds encrypt --name=vaultwarden.admin_token - /etc/credstore.encrypted/vaultwarden.admin_token
 install -m 0600 /dev/null "$config.tmp"
 # Single quotes keep systemd from expanding the $ signs in the hash.
 cat >"$config.tmp" <<ENV
