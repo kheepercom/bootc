@@ -32,20 +32,6 @@ fi
 
 subst=(-e "s/@DOMAIN@/$DOMAIN/g" -e "s/@FORGEJO_SECRET@/$forgejo/" -e "s/@HEADSCALE_SECRET@/$headscale/"
 	-e "s/@OPENBAO_SECRET@/$openbao/" -e "s/@VAULTWARDEN_SECRET@/$vaultwarden/")
-# Forgejo's secrets were kept here, and its keys in its data, before
-# forgejo-credentials made them credentials.
-mkdir -p /etc/credstore.encrypted
-for file in "$dir"/forgejo_{secret_key,internal_token,jwt_secret,lfs_jwt_secret} \
-	/var/lib/forgejo/data/{jwt,actions_id_token}/private.pem; do
-	[ -s "$file" ] || continue
-	case $file in
-	*/jwt/*) name=forgejo.jwt_key ;;
-	*/actions_id_token/*) name=forgejo.id_token_key ;;
-	*) name=forgejo.${file#"$dir"/forgejo_} ;;
-	esac
-	systemd-creds encrypt --name="$name" "$file" "/etc/credstore.encrypted/$name"
-	rm "$file"
-done
 # render <mode> <file> <destination>
 render() {
 	sed "${subst[@]}" "/usr/share/hq/$2" | install -D -m "$1" /dev/stdin "$3"
