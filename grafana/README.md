@@ -28,7 +28,7 @@ root_url = https://grafana.example.com/
 
 [security]
 admin_password = <password>
-secret_key = <random string>
+secret_key = $__file{/run/credentials/grafana.service/grafana.secret_key}
 ```
 
 ```caddy
@@ -39,7 +39,15 @@ grafana.example.com {
 
 Caddy gets and renews a Let's Encrypt certificate for the domain once its DNS points at the host.
 
-To accept pushes, put a token in `/etc/credstore/grafana.push_token` (mode 0600) and run `sudo systemctl restart push-auth`.
+The secret key, which Grafana encrypts data source credentials with, is made on first boot as a credential in `/etc/credstore.encrypted`, encrypted with the TPM where there is one. It only decrypts on that host, so keep a copy elsewhere to restore a backup on another one: `sudo systemd-creds decrypt /etc/credstore.encrypted/grafana.secret_key -`.
+Grafana also imports `grafana.admin_password`, if you'd rather keep the admin password there and set `admin_password = $__file{/run/credentials/grafana.service/grafana.admin_password}`.
+
+To accept pushes, encrypt a token on the host and run `sudo systemctl restart push-auth`:
+
+```sh
+sudo install -d -m 0700 /etc/credstore.encrypted
+tr -d '\n' | sudo systemd-creds encrypt --name=grafana.push_token - /etc/credstore.encrypted/grafana.push_token
+```
 
 See Grafana's [configuration docs](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/) for everything else, and [provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/) for data sources and dashboards in `/etc/grafana/provisioning`.
 

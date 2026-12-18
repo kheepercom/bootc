@@ -50,7 +50,7 @@ COPY --chmod=0755 telemetry-disk /usr/libexec/
 COPY grafana.sysusers /usr/lib/sysusers.d/grafana.conf
 COPY telemetry.sysusers /usr/lib/sysusers.d/telemetry.conf
 COPY grafana.tmpfiles /usr/lib/tmpfiles.d/grafana.conf
-COPY grafana.service victoria-metrics.service node-exporter.service loki.service tempo.service push-auth.service telemetry-disk.service /usr/lib/systemd/system/
+COPY grafana.service grafana-credentials.service victoria-metrics.service node-exporter.service loki.service tempo.service push-auth.service telemetry-disk.service /usr/lib/systemd/system/
 COPY victoria-metrics/ /etc/victoria-metrics/
 COPY loki.yaml /etc/loki/loki.yaml
 COPY tempo.yaml /etc/tempo/tempo.yaml

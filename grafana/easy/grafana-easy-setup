@@ -1,11 +1,20 @@
 #!/bin/bash
 # Writes a config serving Grafana at https://<public IP>, through Caddy with a
-# Let's Encrypt IP certificate, with a random admin password, secret key and
-# push token, then starts it.
+# Let's Encrypt IP certificate, with a random admin password and push token kept
+# as credentials, then starts it.
 set -euo pipefail
 
 ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
 config=/etc/grafana/grafana.ini
+creds=/etc/credstore.encrypted
+# cred <name> makes a random credential, unless it exists.
+cred() {
+	[ -e "$creds/$1" ] || head -c 24 /dev/urandom | base64 | tr -d '/+=\n' |
+		systemd-creds encrypt --name="$1" - "$creds/$1"
+}
+install -d -m 0700 "$creds"
+cred grafana.admin_password
+cred grafana.push_token
 
 install -m 0640 -g grafana /dev/null "$config.tmp"
 cat >"$config.tmp" <<INI
@@ -15,15 +24,12 @@ root_url = https://${ip}/
 
 [security]
 admin_user = admin
-admin_password = $(head -c 24 /dev/urandom | base64 | tr -d '/+=')
-secret_key = $(head -c 32 /dev/urandom | base64 | tr -d '/+=')
+admin_password = \$__file{/run/credentials/grafana.service/grafana.admin_password}
+secret_key = \$__file{/run/credentials/grafana.service/grafana.secret_key}
 cookie_secure = true
 INI
 mv "$config.tmp" "$config"
 
-install -d -m 0700 /etc/credstore
-install -m 0600 /dev/null /etc/credstore/grafana.push_token
-head -c 24 /dev/urandom | base64 | tr -d '/+=' >/etc/credstore/grafana.push_token
 systemctl restart --no-block push-auth
 
 cat >/etc/caddy/Caddyfile.d/grafana.caddyfile <<CADDY

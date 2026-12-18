@@ -10,7 +10,7 @@ provisioning = /etc/grafana/provisioning
 [security]
 admin_user = admin
 admin_password = $__file{/run/credentials/grafana.service/grafana.admin_password}
-secret_key = $__file{/var/lib/grafana/secret_key}
+secret_key = $__file{/run/credentials/grafana.service/grafana.secret_key}
 cookie_secure = true
 
 [users]

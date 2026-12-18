@@ -1,7 +1,8 @@
 [Unit]
 Description=Grafana
 Wants=network-online.target
-After=network-online.target
+Requires=grafana-credentials.service
+After=network-online.target grafana-credentials.service
 ConditionPathExists=/etc/grafana/grafana.ini
 
 [Service]
@@ -20,6 +21,8 @@ ExecStart=/usr/bin/grafana server \
 	cfg:default.paths.provisioning=/etc/grafana/provisioning \
 	cfg:default.log.mode=console
 Restart=on-failure
+ImportCredential=grafana.secret_key
+ImportCredential=grafana.admin_password
 
 CapabilityBoundingSet=
 LockPersonality=true
