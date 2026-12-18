@@ -10,6 +10,7 @@ NotifyAccess=main
 DynamicUser=yes
 Environment=RUSTFS_VOLUMES=/var/lib/rustfs RUSTFS_ADDRESS=127.0.0.1:9000 RUSTFS_CONSOLE_ADDRESS=127.0.0.1:9001 RUSTFS_OBS_LOG_STDOUT_ENABLED=true
 EnvironmentFile=/etc/rustfs/rustfs.env
+ImportCredential=rustfs.*
 ExecStart=/usr/bin/rustfs server
 Restart=always
 RestartSec=5

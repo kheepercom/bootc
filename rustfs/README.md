@@ -43,6 +43,16 @@ s3.example.com {
 }
 ```
 
+To keep the secret key off the disk in plain text, encrypt it on the host as a credential, which `rustfs.service` imports, and point RustFS at it in place of `RUSTFS_SECRET_KEY`:
+
+```sh
+sudo install -d -m 0700 /etc/credstore.encrypted
+tr -d '\n' | sudo systemd-creds encrypt --name=rustfs.secret_key - /etc/credstore.encrypted/rustfs.secret_key
+echo RUSTFS_SECRET_KEY_FILE=/run/credentials/rustfs.service/rustfs.secret_key | sudo tee -a /etc/rustfs/rustfs.env
+```
+
+It only decrypts on that host, so keep a copy of the key elsewhere to restore a backup on another one.
+
 Caddy gets and renews a Let's Encrypt certificate for the domain once its DNS points at the host.
 
 S3 clients use `https://s3.example.com` with the access and secret keys, in region `us-east-1`.

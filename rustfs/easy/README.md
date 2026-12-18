@@ -30,14 +30,14 @@ gcloud compute firewall-rules create rustfs --target-tags rustfs \
 Once it's up, `ssh admin@<IP>` and get the secret key:
 
 ```sh
-sudo grep SECRET_KEY /etc/rustfs/rustfs.env
+sudo systemd-creds decrypt /etc/credstore.encrypted/rustfs.secret_key -
 ```
 
 Log in to the console at `https://<IP>/rustfs/console/` as `admin` with it, or point S3 clients at `https://<IP>` with access key `admin`, in region `us-east-1`.
 
 ## How it works
 
-On first boot, if `/etc/rustfs/rustfs.env` doesn't exist, `rustfs-easy.service` looks up the host's public IPv4 address with ifconfig.co, writes a config with the access key `admin` and a random secret key, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/rustfs.caddyfile`.
+On first boot, if `/etc/rustfs/rustfs.env` doesn't exist, `rustfs-easy.service` looks up the host's public IPv4 address with ifconfig.co, writes a config with the access key `admin` and a random secret key, kept in `/etc/credstore.encrypted/rustfs.secret_key` and encrypted with the TPM where there is one, and has Caddy serve `https://<IP>` with a Let's Encrypt IP certificate in `/etc/caddy/Caddyfile.d/rustfs.caddyfile`.
 
 Let's Encrypt IP certificates last 6 days, and Caddy renews them in place without restarting RustFS.
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Configures Caddy to serve RustFS's S3 API and console at https://<public IP>
 # with a Let's Encrypt IP certificate, and RustFS with the access key admin and
-# a random secret key. Then starts both.
+# a random secret key, kept as a credential. Then starts both.
 set -euo pipefail
 
 ip=$(curl -fsS -4 --retry 5 --retry-connrefused https://ifconfig.co)
@@ -25,11 +25,16 @@ ${ip} {
 CADDY
 echo "default_sni ${ip}" >/etc/caddy/Caddyfile.d/rustfs.options
 
+cred=/etc/credstore.encrypted/rustfs.secret_key
+install -d -m 0700 /etc/credstore.encrypted
+[ -e "$cred" ] || head -c 24 /dev/urandom | base64 | tr -d '/+=\n' |
+	systemd-creds encrypt --name=rustfs.secret_key - "$cred"
+
 install -d -m 0700 /etc/rustfs
 install -m 0600 /dev/null "$config.tmp"
 cat >"$config.tmp" <<ENV
 RUSTFS_ACCESS_KEY=admin
-RUSTFS_SECRET_KEY=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
+RUSTFS_SECRET_KEY_FILE=/run/credentials/rustfs.service/rustfs.secret_key
 ENV
 mv "$config.tmp" "$config"
 systemctl restart --no-block caddy
