@@ -1,0 +1,27 @@
+#!/bin/bash
+# spare-disk <label> <dir> mounts the filesystem with that label on dir, or else
+# a new one on the first NVMe disk with no partitions or signatures. Without
+# either, dir stays on /var.
+set -euo pipefail
+shopt -s nullglob
+label=/dev/disk/by-label/$1
+dir=$2
+
+udevadm settle
+if [ ! -e "$label" ]; then
+	for d in /sys/block/nvme*n*; do
+		dev=/dev/${d##*/}
+		parts=("$d/${d##*/}"p*)
+		if [ ${#parts[@]} = 0 ] && found=$(wipefs "$dev") && [ -z "$found" ]; then
+			mkfs.xfs -q -L "$1" "$dev"
+			udevadm settle
+			break
+		fi
+	done
+fi
+
+mkdir -p "$dir"
+if [ -e "$label" ] && ! mountpoint -q "$dir"; then
+	mount "$label" "$dir"
+	restorecon -R "$dir"
+fi

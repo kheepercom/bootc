@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+install -m 0755 "$(dirname "$0")/spare-disk" /usr/libexec/

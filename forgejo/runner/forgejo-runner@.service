@@ -3,7 +3,8 @@ Description=Forgejo runner %i
 Documentation=https://github.com/kheepercom/bootc/tree/main/forgejo/runner
 Wants=network-online.target
 # After the VM, so that a shutdown stops this first, which waits for the job.
-After=network-online.target forgejo-runner-vm@%i.service
+After=network-online.target forgejo-runner-disk.service forgejo-runner-vm@%i.service
+Requires=forgejo-runner-disk.service
 ConditionPathExists=/etc/forgejo-runner/runner.env
 StartLimitIntervalSec=0
 

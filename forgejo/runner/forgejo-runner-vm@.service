@@ -23,6 +23,8 @@ ExecStart=/bin/sh -c 'passt --quiet --one-off --socket /tmp/net --map-host-loopb
 	-chardev stdio,id=console,signal=off -serial chardev:console \
 	-smbios type=11,path=config \
 	-smbios type=11,value=io.systemd.credential:forgejo-runner.handle=${HANDLE}'
+# SELinux keeps systemd from removing the socket along with /tmp.
+ExecStopPost=/bin/rm -f /tmp/net
 # Longer than the runner's own limit of 3 hours for a job.
 RuntimeMaxSec=4h
 

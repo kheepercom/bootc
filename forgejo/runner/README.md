@@ -60,8 +60,13 @@ Other jobs, such as those for pull requests, start from a copy too, but their ch
 Pull requests can therefore read what the default branch's jobs leave in the cache, so don't leave secrets there.
 
 A disk that's over 80% full is dropped and the next job starts without one.
-When `/var` is over 80% full, the least recently used disks are deleted.
-Copies are instant where `/var` is XFS or Btrfs.
+When the filesystem they're on is over 80% full, the least recently used disks are deleted.
+
+## Disks
+
+Cache disks and running jobs' disks live in `/var/lib/forgejo-runner`.
+If the host has an NVMe disk with no partitions and no filesystem, `forgejo-runner-disk` formats it as XFS, labelled `fj-runner`, and mounts it there; otherwise they stay on `/var`.
+Cache copies are instant on XFS or Btrfs.
 
 ## Notes
 

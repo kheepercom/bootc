@@ -1,0 +1,10 @@
+[Unit]
+Description=Filesystem for Forgejo runner job and cache disks
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/spare-disk fj-runner /var/lib/forgejo-runner
+# For the mode of the directory on a new disk.
+ExecStart=/usr/bin/systemd-tmpfiles --create forgejo-runner.conf

@@ -5,4 +5,4 @@ After=local-fs.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/libexec/github-runner-disk
+ExecStart=/usr/libexec/spare-disk gh-runner /var/lib/github-runner
