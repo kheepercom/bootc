@@ -1,73 +1,77 @@
 # forgejo runner
 
-[Forgejo Runner](https://forgejo.org/docs/latest/admin/actions/) operating system image on a [minimal Fedora server](../../server), running Forgejo Actions jobs in rootless podman containers.
+[Forgejo Runner](https://forgejo.org/docs/latest/admin/actions/) operating system image on a [minimal Fedora server](../../server), running each Forgejo Actions job in a fresh VM.
 
 [Tags](https://kheeper.com/bootc/forgejo/runner)
 
 ## Launch
 
-Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image on your preferred cloud or bare metal platform.
+Each job is a KVM virtual machine, so it runs on bare metal or on a cloud instance with nested virtualization.
+Follow the steps in our [derive repo](https://github.com/kheepercom/derive) to add a login user and launch this image.
 
-The runner will not start until `/etc/forgejo-runner/config.yml` exists.
-Create a runner in Forgejo under **Site administration > Actions > Runners** (or an organization's, user's or repository's settings) and put its UUID and token in the config:
+Runners will not start until `/etc/forgejo-runner/runner.env` exists.
+Each `forgejo-runner@<n>` runs one job at a time, and `RUNNERS` says how many the host runs at once:
 
 ```Containerfile
 FROM us.kheeper.com/bootc/forgejo/runner:13
 
-COPY config.yml /etc/forgejo-runner/config.yml
+COPY --chmod=0600 runner.env /etc/forgejo-runner/runner.env
 
 # Add a user with an SSH authorized key, etc...
 ```
 
-```yaml
-server:
-  connections:
-    forgejo:
-      url: https://git.example.com/
-      uuid: <uuid>
-      token: <token>
-runner:
-  capacity: 2
-  labels:
-    - docker:docker://data.forgejo.org/oci/node:22-bookworm
-container:
-  # Required: rootless podman can't exec into a container created with the default of 0.
-  options: --oom-score-adj=1000
-```
-
-Jobs with `runs-on: docker` then run in that image. See the runner's [configuration docs](https://forgejo.org/docs/latest/admin/actions/configuration/) for everything else.
-
-## Alternative Quick Start
-
-As a quicker alternative to deriving an image, you can use a special image name to inject an admin user with your GitHub authorized_keys: `us.kheeper.com/bootc/gh/<user>/forgejo/runner:13`.
-
-That injects the keys from `https://github.com/<user>.keys` into the image on pull.
-The image can be pulled without credentials.
-
-Generate a script from https://kheeper.com/bootc-quickstart to launch on GCP, AWS or bare metal.
-For example, launching an instance on GCP looks like this, with your GitHub username in place of `<user>`.
-
 ```sh
-gcloud compute instances create my-forgejo-runner \
-  --image-project kheeper --image-family bootc-quickstart \
-  --machine-type c4-standard-4 \
-  --boot-disk-size 50GB \
-  --metadata 'bootc-image=us.kheeper.com/bootc/gh/<user>/forgejo/runner:13'
+URL=https://git.example.com
+TOKEN=...
+RUNNERS=3
+# Optional labels, with these defaults.
+LABELS=native:host,docker:docker://data.forgejo.org/oci/node:24-trixie
+# Optional size of each job's VM, 4 vCPUs and 8G by default.
+CPUS=4
+MEMORY=8G
+# Optional size limit of each cache disk, 50G by default.
+CACHE=50G
 ```
 
-Then you can `ssh admin@<IP>`, write /etc/forgejo-runner/config.yml and start the runner:
+`URL` is a Forgejo instance (17 or newer), or one organization (`https://git.example.com/my-org`) or repository (`https://git.example.com/my-org/my-repo`) on it.
+`TOKEN` is an access token with `read:repository` and, to match `URL`, `write:admin`, `write:organization` or `write:repository`.
+In place of `TOKEN`, `TOKEN_FILE` can name a file holding it.
 
-```sh
-sudo systemctl --user -M runner@ restart forgejo-runner
-sudo journalctl _SYSTEMD_USER_UNIT=forgejo-runner.service
-```
+## Jobs
+
+Jobs with `runs-on: native` run directly in the VM, as root on Fedora with Podman, Buildah, Git, Node.js, Python, GCC and Make.
+They can install anything else with `dnf`.
+
+Jobs with `runs-on: docker`, or with their own `container.image`, run in a container in the VM.
+It's privileged and has the VM's Podman socket at `/var/run/docker.sock`, so image builds, service containers and Testcontainers work.
+
+## Cache
+
+Each job's VM has a disk at `/cache`, which holds:
+
+- Podman's images and layers
+- what `actions/cache` saves
+- root's `~/.cache`, `~/.npm` and `~/go/pkg/mod`, and tools from actions like `setup-go`
+- anything else a job puts there; containers have it too
+
+When a job succeeds on the default branch, after a push, a schedule or a manual run, its disk is kept and later jobs with the same name in that repository start from a copy.
+Other jobs, such as those for pull requests, start from a copy too, but their changes are thrown away.
+
+Pull requests can therefore read what the default branch's jobs leave in the cache, so don't leave secrets there.
+
+A disk that's over 80% full is dropped and the next job starts without one.
+When `/var` is over 80% full, the least recently used disks are deleted.
+Copies are instant where `/var` is XFS or Btrfs.
 
 ## Notes
 
-The image includes the official release binary (checksum pinned).
-It runs as the `runner` user in that user's own systemd session, which starts at boot, along with the podman API socket the runner starts job containers through.
-Jobs never get root on the host.
+The host asks Forgejo for waiting jobs, then registers a runner that can take only one job, and boots a VM for it.
+`TOKEN` never reaches a VM.
 
-Job containers, images and caches live in `/var/lib/forgejo-runner`.
+QEMU runs as an unprivileged user that sees only its own job's files.
+VMs can't reach each other, services on the host's localhost or a cloud's metadata, but they can reach whatever else the host can.
+No ports are opened: the host and VMs only connect out.
 
-No ports are opened: the runner only connects out to Forgejo.
+Stopping a runner waits for its job to finish. A reboot waits too, for up to 30 minutes.
+
+Follow the runners with `sudo journalctl -fu 'forgejo-runner*'`.

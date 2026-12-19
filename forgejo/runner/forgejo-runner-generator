@@ -1,0 +1,8 @@
+#!/bin/sh
+# Enables as many forgejo-runner@ instances as RUNNERS in runner.env says.
+n=$(sed -n 's/^RUNNERS=\([0-9]*\)$/\1/p' /etc/forgejo-runner/runner.env 2>/dev/null)
+[ -n "$n" ] || exit 0
+mkdir -p "$1/multi-user.target.wants"
+for i in $(seq "$n"); do
+	ln -sf /usr/lib/systemd/system/forgejo-runner@.service "$1/multi-user.target.wants/forgejo-runner@$i.service"
+done

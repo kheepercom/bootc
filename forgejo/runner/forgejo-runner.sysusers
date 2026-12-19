@@ -1,1 +1,1 @@
-u runner - "Forgejo Runner" /var/lib/forgejo-runner
+u forgejo-runner 870 "Forgejo runner VMs"

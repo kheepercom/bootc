@@ -1,0 +1,2 @@
+/dev/vda / ext4 defaults,x-systemd.growfs 0 0
+/dev/disk/by-id/virtio-cache /cache ext4 discard,nofail,x-systemd.makefs,x-systemd.before=systemd-tmpfiles-setup.service 0 0

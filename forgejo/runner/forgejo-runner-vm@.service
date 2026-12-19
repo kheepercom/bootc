@@ -1,0 +1,51 @@
+[Unit]
+Description=VM for Forgejo runner %i's job
+Documentation=https://github.com/kheepercom/bootc/tree/main/forgejo/runner
+
+[Service]
+Type=exec
+User=forgejo-runner
+EnvironmentFile=/var/lib/forgejo-runner/jobs/%i/env
+WorkingDirectory=/var/lib/forgejo-runner/jobs/%i
+# QEMU can start passt itself, but sometimes closes a vCPU's descriptor when it
+# does, which hangs the VM. DNS goes through the host's resolver, which is often
+# on the localhost that VMs can't reach.
+ExecStart=/bin/sh -c 'passt --quiet --one-off --socket /tmp/net --map-host-loopback none --dns-forward 169.254.1.1 && exec qemu-system-x86_64 -name forgejo-runner-%i -nodefaults -display none -no-reboot \
+	-machine q35,accel=kvm -cpu host -smp ${CPUS} -m ${MEMORY} \
+	-kernel /usr/share/forgejo-runner/vmlinuz -initrd /usr/share/forgejo-runner/initramfs.img \
+	-append "root=/dev/vda rw console=ttyS0 quiet panic=-1 selinux=0 systemd.show_status=0 systemd.hostname=forgejo-runner" \
+	-drive if=none,id=disk,file=disk.qcow2,format=qcow2,cache=unsafe,discard=unmap \
+	-device virtio-blk-pci,drive=disk \
+	-drive if=none,id=cache,file=cache.img,format=raw,cache=unsafe,discard=unmap \
+	-device virtio-blk-pci,drive=cache,serial=cache \
+	-netdev stream,id=net,server=off,addr.type=unix,addr.path=/tmp/net -device virtio-net-pci,netdev=net \
+	-device virtio-rng-pci -device virtio-balloon-pci,free-page-reporting=on \
+	-chardev stdio,id=console,signal=off -serial chardev:console \
+	-smbios type=11,path=config \
+	-smbios type=11,value=io.systemd.credential:forgejo-runner.handle=${HANDLE}'
+# Longer than the runner's own limit of 3 hours for a job.
+RuntimeMaxSec=4h
+
+# QEMU runs untrusted jobs, so it sees only its own.
+TemporaryFileSystem=/var/lib/forgejo-runner
+BindPaths=/var/lib/forgejo-runner/jobs/%i
+InaccessiblePaths=/etc/forgejo-runner
+CapabilityBoundingSet=
+DevicePolicy=closed
+DeviceAllow=/dev/kvm rw
+DeviceAllow=/dev/net/tun rw
+LockPersonality=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native

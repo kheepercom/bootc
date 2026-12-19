@@ -1,0 +1,117 @@
+#!/bin/bash
+# Waits for a job, boots a throwaway VM to run that one job, and keeps the VM's
+# cache disk for the next job like it if it's one to trust. With "cleanup",
+# removes what's left of the slot's job.
+set -euo pipefail
+source /etc/forgejo-runner/runner.env
+: "${URL:?}"
+[ -n "${TOKEN:-}" ] || TOKEN=$(cat "${TOKEN_FILE:?TOKEN or TOKEN_FILE is required}")
+LABELS=${LABELS:-native:host,docker:docker://data.forgejo.org/oci/node:24-trixie}
+
+base=$(grep -oE '^https?://[^/]+' <<<"$URL")
+path=${URL#"$base"} path=${path#/} path=${path%/}
+case $path in '') scope=admin ;; */*) scope=repos/$path ;; *) scope=orgs/$path ;; esac
+api() { curl -fsS --max-time 30 -H "Authorization: token $TOKEN" -H 'Content-Type: application/json' "$base/api/v1/$1" "${@:2}"; }
+
+dir=/var/lib/forgejo-runner
+work=$dir/jobs/$1
+claims=/run/forgejo-runner
+
+if [ "${2:-}" = cleanup ]; then
+	# A stop would wait for this service, which is ordered after the VM.
+	systemctl kill -s KILL "forgejo-runner-vm@$1" 2>/dev/null || true
+	# Forgejo removes a runner that got its job, but keeps one that didn't.
+	[ ! -e "$work/runner" ] || api "$scope/actions/runners/$(cat "$work/runner")" -X DELETE 2>/dev/null || true
+	rm -rf "$work"
+	exit
+fi
+
+# Prints the oldest waiting job no slot has claimed in the last minute. One
+# that's still waiting after that went to no one, such as a job held back by
+# its concurrency group.
+next_job() {
+	local jobs job
+	find $claims -mindepth 1 -mmin +1 -delete 2>/dev/null
+	jobs=$(api "$scope/actions/runners/jobs" -G --data-urlencode "labels=$(sed 's/:[^,]*//g' <<<"$LABELS")") || return
+	while read -r job; do
+		if mkdir "$claims/$(jq -r .handle <<<"$job")" 2>/dev/null; then
+			echo "$job"
+			return
+		fi
+	done < <(jq -c '[.[]? | select(.status == "waiting")] | sort_by(.id)[]' <<<"$jobs")
+	return 1
+}
+
+# A stop takes effect between jobs.
+stop=
+trap 'stop=1' TERM
+until job=$(next_job); do
+	sleep 2
+	[ -z "$stop" ] || exit 0
+done
+
+repo=$(api "repositories/$(jq .repo_id <<<"$job")")
+name=$(jq -r .full_name <<<"$repo")
+echo "Running $(jq -r .html_url <<<"$job")"
+rm -rf "$work"
+mkdir -p "$work" $dir/cache
+runner=$(api "$scope/actions/runners" -d "$(jq -n --arg name "$(hostname)-$1" '{name: $name, ephemeral: true}')")
+jq .id <<<"$runner" >"$work/runner"
+
+# Parallel jobs of a repository would overwrite each other's caches, so each
+# job name has its own.
+cache=$dir/cache/$(jq .repo_id <<<"$job")-$(jq .name <<<"$job" | sha256sum | cut -c1-16).img
+while [ "$(df --output=pcent $dir | tr -dc 0-9)" -gt 80 ] && oldest=$(ls -tr $dir/cache/*.img 2>/dev/null | head -1) && [ -n "$oldest" ]; do
+	rm -f "$oldest"
+done
+if [ -e "$cache" ]; then
+	touch "$cache"
+	cp "$cache" "$work/cache.img"
+else
+	truncate -s "${CACHE:-50G}" "$work/cache.img"
+fi
+qemu-img create -q -f qcow2 -F raw -b /usr/share/forgejo-runner/guest.ext4 "$work/disk.qcow2" 100G
+
+# Jobs own their VM, so its containers can be privileged and use its podman.
+config=$(jq --arg url "$base/" --arg labels "$LABELS" '{
+	server: {connections: {forgejo: {url: $url, uuid, token, labels: ($labels | split(","))}}},
+	cache: {dir: "/cache/actions"},
+	host: {workdir_parent: "/var/lib/act"},
+	container: {privileged: true, docker_host: "automount", valid_volumes: ["**"], options: "--volume /cache:/cache"}
+}' <<<"$runner" | base64 -w0)
+(umask 077 && echo -n "io.systemd.credential.binary:forgejo-runner.config=$config" >"$work/config")
+cat >"$work/env" <<ENV
+CPUS=${CPUS:-4}
+MEMORY=${MEMORY:-8G}
+HANDLE=$(jq -r .handle <<<"$job")
+ENV
+chown forgejo-runner: "$work"/{config,cache.img,disk.qcow2}
+
+systemctl start "forgejo-runner-vm@$1"
+started=$SECONDS
+while systemctl -q is-active "forgejo-runner-vm@$1"; do
+	sleep 1
+	# A runner has no version until it first reaches Forgejo, so after two
+	# minutes without one, its VM failed to boot.
+	if [ $((SECONDS - started)) -ge 120 ]; then
+		started=$((SECONDS + 86400))
+		if api "$scope/actions/runners/$(cat "$work/runner")" 2>/dev/null | jq -e '.version == ""' >/dev/null; then
+			echo "The VM never reached Forgejo, so giving up on it"
+			systemctl kill -s KILL "forgejo-runner-vm@$1"
+		fi
+	fi
+done
+
+# Pull requests start from the default branch's caches but can't change them.
+# Only Forgejo is asked what ran, never the VM.
+if [ "$(api "repos/$name/actions/jobs/$(jq .id <<<"$job")" | jq -r .status)" = success ] &&
+	api "repos/$name/actions/runs/$(jq .run_id <<<"$job")" | jq -e --arg ref "refs/heads/$(jq -r .default_branch <<<"$repo")" \
+		'.trigger_event == "schedule" or ((.trigger_event | IN("push", "workflow_dispatch")) and (.event_payload | fromjson | .ref == $ref))' >/dev/null; then
+	if [ "$(($(du -B1 "$work/cache.img" | cut -f1) * 10))" -gt "$(($(stat -c %s "$work/cache.img") * 8))" ]; then
+		echo "The cache is over 80% full, so the next job starts without it"
+		rm -f "$cache"
+	else
+		sync "$work/cache.img"
+		mv "$work/cache.img" "$cache"
+	fi
+fi

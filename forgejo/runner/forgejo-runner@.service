@@ -1,0 +1,19 @@
+[Unit]
+Description=Forgejo runner %i
+Documentation=https://github.com/kheepercom/bootc/tree/main/forgejo/runner
+Wants=network-online.target
+# After the VM, so that a shutdown stops this first, which waits for the job.
+After=network-online.target forgejo-runner-vm@%i.service
+ConditionPathExists=/etc/forgejo-runner/runner.env
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/libexec/forgejo-runner %i
+ExecStopPost=/usr/libexec/forgejo-runner %i cleanup
+KillMode=mixed
+TimeoutStopSec=infinity
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

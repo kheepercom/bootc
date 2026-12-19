@@ -1,0 +1,19 @@
+[Unit]
+Description=Run one Forgejo Actions job and power off
+Wants=network-online.target
+Requires=podman.socket
+After=network-online.target podman.socket
+
+[Service]
+ImportCredential=forgejo-runner.*
+Environment=HOME=/root DOCKER_HOST=unix:///run/podman/podman.sock
+WorkingDirectory=/root
+StandardOutput=journal+console
+ExecStart=/bin/sh -c 'exec forgejo-runner one-job -c "$CREDENTIALS_DIRECTORY/forgejo-runner.config" --handle "$(cat "$CREDENTIALS_DIRECTORY/forgejo-runner.handle")"'
+# The cache disk may be kept, so leave no containers or volumes on it.
+ExecStopPost=-/usr/bin/podman rm -aft 0
+ExecStopPost=-/usr/bin/podman volume rm -af
+ExecStopPost=/usr/bin/systemctl --no-block poweroff
+
+[Install]
+WantedBy=multi-user.target

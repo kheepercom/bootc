@@ -1,3 +1,2 @@
-d /var/lib/forgejo-runner 0700 runner runner -
-f /var/lib/systemd/linger/runner 0644 root root -
-Z /etc/forgejo-runner ~0750 root runner -
+d /var/lib/forgejo-runner 0711 root root -
+d /run/forgejo-runner 0700 root root -

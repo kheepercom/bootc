@@ -1,4 +1,12 @@
+# The guest each job's VM boots: server with the tools jobs expect, run by
+# guest/job.service. It's stage 0, unnamed since the nightly build rewrites
+# bare "FROM server" lines to its own server.
 FROM us.kheeper.com/bootc/server:45
+
+RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y --setopt=install_weak_deps=False \
+		buildah gcc git git-lfs make nodejs patch podman-docker python3 rsync unzip wget2-wget xz zip zstd \
+	&& dnf remove -y linux-firmware \
+	&& rm -rf /var/lib/dnf /var/log/*
 
 ARG VERSION=13.3.0
 ARG SHA256=29c95bf65db9444abdd08851c46c26fd81fc6849033d2b055cadcedb1014c5de
@@ -6,14 +14,35 @@ RUN curl -fsSLo /usr/bin/forgejo-runner https://code.forgejo.org/forgejo/runner/
 	&& echo "${SHA256}  /usr/bin/forgejo-runner" | sha256sum -c \
 	&& chmod 0755 /usr/bin/forgejo-runner
 
-# The runner and its podman socket run in the runner user's own systemd
-# session, which lingers so it starts at boot.
+COPY guest/job.service /usr/lib/systemd/system/
+COPY guest/tmpfiles.conf /usr/lib/tmpfiles.d/job.conf
+COPY guest/fstab /etc/fstab
+COPY guest/storage.conf /etc/containers/storage.conf
+RUN mkdir -p /cache /var/roothome && : >/etc/machine-id && touch /etc/containers/nodocker \
+	&& systemctl enable job.service podman.socket \
+	&& systemctl disable sshd bootc-fetch-apply-updates.timer bootloader-update \
+	&& systemctl mask serial-getty@ttyS0 \
+	&& cd /usr/lib/modules/* \
+	&& dracut --force --no-hostonly --add-drivers "virtio_blk virtio_pci ext4" --omit "ostree bootc crypt systemd-cryptsetup lvm dm mdraid multipath nfs network plymouth" initramfs.img "${PWD##*/}"
+
+FROM us.kheeper.com/bootc/server:45
+
+RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y qemu-kvm-core qemu-img passt \
+	&& rm -rf /var/lib/dnf /var/log/* /var/cache/ldconfig /run/dnf
+
+RUN --mount=type=bind,from=0,target=/guest mkdir /usr/share/forgejo-runner \
+	&& cd /usr/share/forgejo-runner \
+	&& install -m 0644 -t . /guest/usr/lib/modules/*/{vmlinuz,initramfs.img} \
+	&& rpm --root /guest -qa | sort >guest.rpms \
+	&& truncate -s "$(($(du -sm /guest | cut -f1) * 5 / 4 + 256))M" guest.ext4 \
+	&& mkfs.ext4 -q -d /guest guest.ext4
+
+COPY forgejo-runner /usr/libexec/
+COPY forgejo-runner@.service forgejo-runner-vm@.service /usr/lib/systemd/system/
+COPY forgejo-runner-generator /usr/lib/systemd/system-generators/
 COPY forgejo-runner.sysusers /usr/lib/sysusers.d/forgejo-runner.conf
 COPY forgejo-runner.tmpfiles /usr/lib/tmpfiles.d/forgejo-runner.conf
-COPY forgejo-runner-subid.service /usr/lib/systemd/system/
-COPY forgejo-runner.service /usr/lib/systemd/user/
-RUN systemctl enable forgejo-runner-subid \
-	&& mkdir -p /usr/lib/systemd/user/default.target.wants \
-	&& ln -s ../forgejo-runner.service /usr/lib/systemd/user/default.target.wants/forgejo-runner.service
+COPY forgejo-runner.nft /usr/lib/nftables/server.d/
+RUN mkdir -m 0700 /etc/forgejo-runner
 
 RUN bootc container lint
