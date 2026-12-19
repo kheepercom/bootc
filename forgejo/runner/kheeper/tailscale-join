@@ -1,0 +1,10 @@
+#!/bin/bash
+# Joins the tailnet, unless this host already has or has no key to.
+set -euo pipefail
+key=$CREDENTIALS_DIRECTORY/tailscale.auth_key
+[ -e "$key" ] || exit 0
+
+until state=$(tailscale status --json | jq -r .BackendState) && [ "$state" != NoState ]; do
+	sleep 1
+done
+[ "$state" != NeedsLogin ] || tailscale up --timeout 60s --login-server "$LOGIN_SERVER" --auth-key "file:$key"

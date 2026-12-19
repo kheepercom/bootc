@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "title": "Tailscale",
+  "description": "Joins the server to a tailnet, for a Forgejo that's only there.",
+  "properties": {
+    "auth_key": {
+      "type": "string",
+      "title": "Auth key",
+      "kheeper.secret": true,
+      "minLength": 1,
+      "description": "Leave empty to stay off the tailnet. It's only used until the server has joined. Jobs can reach whatever the server can, so use a key with a tag that can reach little more than Forgejo."
+    },
+    "login_server": {
+      "type": "string",
+      "title": "Login server",
+      "kheeper.confirm": true,
+      "default": "https://controlplane.tailscale.com",
+      "pattern": "^https?://[A-Za-z0-9.-]+(:[0-9]+)?$",
+      "description": "Tailscale's, or a headscale's, like https://headscale.example.com."
+    }
+  },
+  "additionalProperties": false
+}

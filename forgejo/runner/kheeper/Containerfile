@@ -1,0 +1,27 @@
+FROM us.kheeper.com/bootc/forgejo/runner:13
+
+# Kheeper shows this where it lists the image, such as on its MCP.
+LABEL org.opencontainers.image.description="Forgejo Actions runners, each job in a fresh VM, with Tailscale to reach a Forgejo on a tailnet."
+
+# Fedora's tailscale lags upstream's security releases.
+RUN --mount=type=cache,target=/var/cache/libdnf5 \
+	curl -fsSLo /etc/yum.repos.d/tailscale.repo https://pkgs.tailscale.com/stable/fedora/tailscale.repo \
+	&& dnf -y install --setopt=install_weak_deps=False tailscale \
+	&& rm -rf /var/lib/dnf /var/log/* /var/cache/tailscale /var/cache/ldconfig /run/dnf
+
+# Kheeper renders the env files from the config, and ships the tokens as
+# encrypted credentials.
+COPY runner.json tailscale.json /etc/kheeper/schema.d/
+COPY runner.env.khtmpl /etc/forgejo-runner/
+COPY tailscale.env.khtmpl /etc/tailscale/
+COPY docs.md /etc/kheeper/README.d/50-forgejo-runner.md
+COPY kheeper.conf /usr/lib/systemd/system/forgejo-runner@.service.d/
+COPY tailscaled.conf /usr/lib/systemd/system/tailscaled.service.d/kheeper.conf
+COPY tailscale-join /usr/libexec/
+COPY tailscale-join.service /usr/lib/systemd/system/
+
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/kheeper/install \
+	&& echo 'add element inet server udp_ports { 41641 }' >/usr/lib/nftables/server.d/tailscale.nft \
+	&& systemctl enable tailscaled tailscale-join
+
+RUN bootc container lint

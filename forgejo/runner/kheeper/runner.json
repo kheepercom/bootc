@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "title": "Forgejo runner",
+  "properties": {
+    "url": {
+      "type": "string",
+      "title": "Forgejo URL",
+      "kheeper.confirm": true,
+      "description": "The Forgejo (17 or newer) the runners take jobs from, like https://git.example.com, or one organization or repository on it, like https://git.example.com/my-org.",
+      "pattern": "^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9_.-]+){0,2}$"
+    },
+    "token": {
+      "type": "string",
+      "title": "Token",
+      "kheeper.secret": true,
+      "minLength": 1,
+      "description": "A Forgejo access token with read:repository and, to match the URL, write:admin, write:organization or write:repository."
+    },
+    "runners": {
+      "type": "integer",
+      "title": "Runners",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 3,
+      "description": "How many jobs run at once, each in its own VM."
+    },
+    "labels": {
+      "type": "array",
+      "kheeper.confirm": true,
+      "items": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+:(host|docker://[A-Za-z0-9_.:/@-]+)$"},
+      "default": ["native:host", "docker:docker://data.forgejo.org/oci/node:24-trixie"],
+      "description": "What jobs can ask for in runs-on: a name, then :host to run directly in the VM or :docker:// and the image to run in."
+    },
+    "cpus": {
+      "type": "integer",
+      "title": "vCPUs per job",
+      "minimum": 1,
+      "default": 4
+    },
+    "memory": {
+      "type": "integer",
+      "title": "Memory per job (GB)",
+      "minimum": 1,
+      "default": 8
+    },
+    "cache": {
+      "type": "integer",
+      "title": "Cache per job (GB)",
+      "minimum": 1,
+      "default": 50,
+      "description": "The most each job's cache disk can hold."
+    }
+  },
+  "required": ["url", "token"],
+  "additionalProperties": false
+}

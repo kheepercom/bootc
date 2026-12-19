@@ -1,0 +1,17 @@
+[Unit]
+Description=Join the tailnet
+Wants=network-online.target
+After=network-online.target tailscaled.service
+ConditionPathExists=/etc/tailscale/tailscale.env
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/tailscale/tailscale.env
+LoadCredentialEncrypted=tailscale.auth_key
+ExecStart=/usr/libexec/tailscale-join
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
