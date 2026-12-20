@@ -10,19 +10,23 @@ gce() {
 }
 
 # The rest of the user-data is for cloud-init in the user's image, which
-# ignores the bootc key.
+# ignores the bootc key. There is no YAML parser here, so this reads only the
+# block style the README shows.
 aws() {
 	local token
 	token=$(curl -fsS --retry 10 --retry-connrefused -X PUT \
 		-H 'X-aws-ec2-metadata-token-ttl-seconds: 60' http://169.254.169.254/latest/api/token)
 	curl -fsS -H "X-aws-ec2-metadata-token: ${token}" http://169.254.169.254/latest/user-data 2>/dev/null \
-		| python3 -c '
-import sys, yaml
-try:
-    print(yaml.safe_load(sys.stdin)["bootc"][sys.argv[1]] or "")
-except Exception:
-    pass
-' "$1" || true
+		| user_data "$1" || true
+}
+
+# user_data <key> -- prints the value of the key under bootc: on stdin.
+user_data() {
+	sed -nE "/^bootc:/,/^[^[:space:]#]/{
+		s/^[[:space:]]+$1:[[:space:]]*//; T
+		s/([[:space:]]+#.*)?[[:space:]]*\$//
+		s/^([\"'])(.*)\1\$/\2/; p
+	}" | head -1
 }
 
 if grep -q Google /sys/class/dmi/id/product_name; then

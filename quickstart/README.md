@@ -37,7 +37,8 @@ so give your image a way to log in, such as a baked user or SSH key, or
 
 The same handoff image as a public AMI. It reads your image from the `bootc`
 key of `#cloud-config` user-data. cloud-init in your image ignores that key, so
-the rest of the user-data is still yours.
+the rest of the user-data is still yours. Write the key out in block style, as
+below.
 
 ```sh
 aws ec2 run-instances --region us-east-2 \
@@ -52,9 +53,9 @@ bootc:
 ```
 
 [kheeper.com/bootc-quickstart](https://kheeper.com/bootc-quickstart) shows the
-current AMI ID for each region. It is published in us-east-1, us-east-2,
-us-west-1, us-west-2, eu-west-1, eu-west-2, eu-west-3, eu-central-1 and
-eu-north-1.
+current AMI ID for each region. It is published in every region AWS enables by
+default, and only the newest AMI is kept, so look the ID up rather than saving
+it.
 
 | `bootc` key | Required | Value |
 | ----------- | -------- | ----- |
