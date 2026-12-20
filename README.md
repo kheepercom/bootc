@@ -4,7 +4,7 @@ Bootable OS images for open source software, rebuilt nightly, updated automatica
 
 | Image | |
 | ----- | - |
-| [server](server) | Minimal Fedora server the others build on |
+| [server](server) ([kheeper](server/kheeper)) | Minimal Fedora server the others build on |
 | [authentik](authentik) ([easy](authentik/easy)) | Identity provider |
 | [forgejo](forgejo) ([easy](forgejo/easy), [runner](forgejo/runner)) | Git forge and Actions runner |
 | [github-runner](github-runner) | GitHub Actions runner |

@@ -1,0 +1,5 @@
+FROM us.kheeper.com/bootc/server:45
+
+RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/kheeper/install
+
+RUN bootc container lint
