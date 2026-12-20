@@ -12,7 +12,7 @@ We add chrony, iputils, and a default-deny firewall with nftables.
 
 - kernel, systemd, bootc, bootupd, ostree, dnf5
 - SELinux: `selinux-policy-targeted`, `container-selinux`
-- Networking: NetworkManager, systemd-resolved, iproute, nftables, iputils
+- Networking: systemd-networkd, systemd-resolved, iproute, nftables, iputils
 - SSH: openssh-server, openssh-clients
 - Access: sudo, polkit
 - Containers: podman, skopeo, crun
@@ -21,11 +21,15 @@ We add chrony, iputils, and a default-deny firewall with nftables.
 - chrony
 - Shell tools: vim-minimal, less, tar
 
-NetworkManager, sshd, chronyd and nftables are enabled.
+systemd-networkd, sshd, chronyd and nftables are enabled.
 
 ## SSH
 
 sshd (`/etc/ssh/sshd_config.d/10-server.conf`) allows only public key logins, never as root, with agent, X11 and remote forwarding off, local forwarding only to localhost, and conservative auth and session limits.
+
+## Network
+
+Physical ethernet links use DHCP, for IPv4 and IPv6. To configure one yourself, add a [`.network` file](https://www.freedesktop.org/software/systemd/man/latest/systemd.network.html) that sorts before `89-ethernet.network` to `/etc/systemd/network`. NetworkManager profiles, such as those Anaconda writes, aren't read.
 
 ## Logs and boot
 

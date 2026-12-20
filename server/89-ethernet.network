@@ -1,0 +1,11 @@
+# Fedora's example: physical ethernet links only, so not podman's bridges.
+[Match]
+Kind=!*
+Type=ether
+
+[Network]
+DHCP=yes
+
+[DHCPv4]
+# Google Cloud's networks take 1460 bytes, and say so over DHCP.
+UseMTU=yes

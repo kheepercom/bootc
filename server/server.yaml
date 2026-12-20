@@ -10,6 +10,6 @@ packages:
   - attr bash-completion hostname iproute jq less vim-minimal
   - podman skopeo crun
   - cryptsetup lvm2 tar
-  - NetworkManager openssh-clients openssh-server
+  - systemd-networkd openssh-clients openssh-server
   - linux-firmware polkit sudo tzdata nss-altfiles
   - chrony iputils
