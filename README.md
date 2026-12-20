@@ -17,3 +17,5 @@ Bootable OS images for open source software, rebuilt nightly, updated automatica
 | [vaultwarden](vaultwarden) ([easy](vaultwarden/easy)) | Bitwarden-compatible password manager |
 
 The easy images configure themselves on first boot to serve the host's public IP with a Let's Encrypt IP certificate, for getting started without a domain name.
+
+[bootc quickstart](quickstart) boots these, or any other bootc image, on Google Cloud, AWS or bare metal without building disk images.

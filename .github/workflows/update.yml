@@ -1,7 +1,7 @@
 name: update
 
-# Bumps pinned upstream releases on main an hour before sauce's bootc.yml
-# rebuilds, which only promotes after QA passes.
+# Bumps pinned upstream releases on main an hour before they're rebuilt, which
+# only promotes after QA passes.
 on:
   schedule:
     - cron: '48 12 * * *'
