@@ -54,7 +54,7 @@ bootc:
 
 [kheeper.com/bootc-quickstart](https://kheeper.com/bootc-quickstart) shows the
 current AMI ID for each region. It is published in every region AWS enables by
-default. A new one comes out every month and the one before it is kept until the
+default. A new one comes out every week and the one before it is kept until the
 next, so look the ID up rather than saving it.
 
 | `bootc` key | Required | Value |
