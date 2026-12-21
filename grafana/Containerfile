@@ -21,8 +21,8 @@ RUN curl -fsSLo /tmp/grafana.tar.gz https://dl.grafana.com/oss/release/grafana-$
 	&& mv /usr/lib/grafana/bin/grafana /usr/bin/grafana \
 	&& ln -s ../../../bin/grafana /usr/lib/grafana/bin/grafana
 
-ARG VM_VERSION=1.158.0
-ARG VM_SHA256=e79ed8a7f4c83d5ec11f14e701120ed79d6724a8d613b82c3bcc1505edb0c311
+ARG VM_VERSION=1.159.0
+ARG VM_SHA256=0c618112363f0e9e98969f344e3d8f478a523a8e040eb87c386d9d722806127f
 RUN curl -fsSLo /tmp/vm.tar.gz https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v${VM_VERSION}/victoria-metrics-linux-amd64-v${VM_VERSION}.tar.gz \
 	&& echo "${VM_SHA256}  /tmp/vm.tar.gz" | sha256sum -c \
 	&& tar -xzf /tmp/vm.tar.gz -C /tmp victoria-metrics-prod \
