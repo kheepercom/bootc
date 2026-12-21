@@ -37,7 +37,7 @@ Caddy gets and renews a Let's Encrypt certificate for the domain once its DNS po
 `ADMIN_TOKEN` turns on the admin page at `/admin`, where you invite users while signups are closed.
 Hash your token with `vaultwarden hash` and keep the single quotes, which stop systemd expanding the `$` signs in the hash.
 
-See upstream's [.env.template](https://github.com/dani-garcia/vaultwarden/blob/1.37.5/.env.template) for everything else, such as SMTP for invitations and two-factor email.
+See upstream's [.env.template](https://github.com/dani-garcia/vaultwarden/blob/1.38.0/.env.template) for everything else, such as SMTP for invitations and two-factor email.
 
 ## Alternative Quick Start
 
