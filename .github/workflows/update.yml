@@ -4,7 +4,7 @@ name: update
 # only promotes after QA passes.
 on:
   schedule:
-    - cron: '48 12 * * *'
+    - cron: '52 12 * * *'
   workflow_dispatch:
 
 permissions:
