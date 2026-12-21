@@ -1,0 +1,45 @@
+#!/bin/bash
+# Runs runner-images' install steps in the order given, as their Packer
+# template would: each in a fresh shell with /etc/environment loaded, then the
+# template's last steps. A step is a script in /imagegeneration/installers, or
+# "toolcache:<name>" to install that entry of the toolset's toolcache.
+set -euo pipefail
+dir=/imagegeneration
+export HELPER_SCRIPTS=$dir/helpers HELPER_SCRIPT_FOLDER=$dir/helpers INSTALLER_SCRIPT_FOLDER=$dir/installers \
+	IMAGE_FOLDER=$dir IMAGEDATA_FILE=$dir/imagedata.json IMAGE_OS=ubuntu26 IMAGE_VERSION=$(cat $dir/version) \
+	DEBIAN_FRONTEND=noninteractive APT_SNAPSHOT_TIMESTAMP= SUDO_USER=root HOME=/root
+
+run() { (set -a && . /etc/environment && set +a && "$@"); }
+
+# The toolset lists only the toolcache entries installed by the end, which
+# Configure-Toolset then configures and tests, as the template does, once.
+toolset() { jq --arg names "$1" '.toolcache |= map(select(.name as $n | $names | split(" ") | index($n)))' $dir/toolset-2604.json; }
+touch $dir/toolcache
+steps=("$@")
+for step; do
+	[[ $step != toolcache:* ]] || echo "${step#toolcache:}" >>$dir/toolcache
+done
+[[ " $* " != *" toolcache:"* ]] || steps+=(Configure-Toolset.ps1)
+toolset "$(paste -sd' ' $dir/toolcache)" >$dir/installers/toolset.json
+
+# Put back what the last run's cleanup.sh removed and configure-system.sh moved
+# to /opt.
+[ ! -d /opt/post-generation ] || mv /opt/post-generation $dir/
+run bash -e $dir/installers/configure-apt-mock.sh
+[[ " $* " == *" configure-environment.sh "* ]] || ln -sf $HELPER_SCRIPTS/invoke-tests.sh /usr/local/bin/invoke_tests
+
+for step in "${steps[@]}" cleanup.sh configure-system.sh post-build-validation.sh; do
+	echo "== $step"
+	case $step in
+	toolcache:*)
+		one=$(mktemp -d)
+		toolset "${step#toolcache:}" >"$one/toolset.json"
+		INSTALLER_SCRIPT_FOLDER=$one run pwsh -f $dir/installers/Install-Toolset.ps1
+		rm -rf "$one"
+		;;
+	*.ps1) run pwsh -f "$dir/installers/$step" ;;
+	# Homebrew won't install as root.
+	install-homebrew.sh) run runuser -u runner -- bash -e "$dir/installers/$step" ;;
+	*) run bash -e "$dir/installers/$step" ;;
+	esac
+done

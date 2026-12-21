@@ -11,15 +11,15 @@ install -d -m 0755 /run/github-runner
 case $1 in
 drain)
 	touch /run/github-runner/drain
-	for f in "$jobs"/*.id; do
-		i=$(basename "$f" .id)
+	for f in "$jobs"/*/id; do
+		i=$(basename "$(dirname "$f")")
 		if /usr/libexec/github-runner "$i" busy; then
 			:
 		elif [ $? -eq 1 ]; then
 			systemctl stop "github-runner@$i"
 		fi
 	done
-	ids=("$jobs"/*.id)
+	ids=("$jobs"/*/id)
 	echo "$([ ${#ids[@]} -eq 0 ] && echo drained || echo draining)" >/run/github-runner/drain-state
 	;;
 resume)

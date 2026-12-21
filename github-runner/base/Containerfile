@@ -1,0 +1,3 @@
+# The disk github-runner's jobs boot, made by ./build, and the steps it ran.
+FROM scratch
+COPY base.qcow2 tools /

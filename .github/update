@@ -102,31 +102,19 @@ if [ "$new" != "$old" ]; then
 	bump github-runner "$old" "$new"
 fi
 
-# github-runner hosts build the image jobs boot from runner-images' main branch,
-# on first boot and after an update moves it. Most of its install scripts fetch
-# the newest release of each tool, so a release tag's scripts fall behind, but
-# move only when GitHub publishes a new Ubuntu 26.04 image, about weekly.
-f=github-runner/github-runner-image
+# github-runner's base disk is built from runner-images' main branch. Most of
+# its install scripts fetch the newest release of each tool, so a release tag's
+# scripts fall behind, but move only when GitHub publishes a new Ubuntu 26.04
+# image, about weekly. A new pin is a new base, built by the nightly.
+f=github-runner/base/build
 pinned=$(gh api "repos/actions/runner-images/commits/$(var RUNNER_IMAGES $f)" --jq .commit.committer.date)
 released=$(gh api 'repos/actions/runner-images/releases?per_page=100' --jq '[.[] | select(.tag_name | startswith("ubuntu26/")) | select(.prerelease or .draft | not)][0].published_at')
 if [[ "$released" > "$pinned" ]]; then
 	new=$(gh api repos/actions/runner-images/commits/main --jq .sha)
 	setvar RUNNER_IMAGES_SHA256 "$(curl -fsSL "https://github.com/actions/runner-images/archive/$new.tar.gz" | sha256sum | cut -d' ' -f1)" $f
 	setvar RUNNER_IMAGES "$new" $f
-	git commit -qam "Update github-runner's runner image to ${new:0:12}"
-fi
-
-hashicorp() { curl -fsS "https://api.releases.hashicorp.com/v1/releases/$1/latest" | jq -r .version; }
-new=$(hashicorp packer)
-if [ "$(var PACKER_VERSION $f)" != "$new" ]; then
-	setvar PACKER_SHA256 "$(checksum "https://releases.hashicorp.com/packer/$new/packer_${new}_SHA256SUMS" "packer_${new}_linux_amd64.zip")" $f
-	setvar PACKER_VERSION "$new" $f
-	git commit -qam "Update Packer to $new"
-fi
-new=$(hashicorp packer-plugin-qemu)
-if [ "$(var QEMU_PLUGIN_VERSION $f)" != "$new" ]; then
-	setvar QEMU_PLUGIN_VERSION "$new" $f
-	git commit -qam "Update Packer's QEMU plugin to $new"
+	setvar BASE "us.kheeper.com/bootc/github-runner/base:${new:0:12}-1" github-runner/Containerfile
+	git commit -qam "Update github-runner's base to runner-images ${new:0:12}"
 fi
 
 old=$(var VERSION authentik/Containerfile)

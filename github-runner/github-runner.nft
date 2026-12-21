@@ -1,0 +1,5 @@
+# Keep jobs from a cloud's metadata, which can hold credentials, but not from
+# its DNS, which GCP serves on the same address. 871 is github-runner.
+add chain inet server output { type filter hook output priority filter; }
+add rule inet server output meta skuid 871 ip daddr 169.254.0.0/16 meta l4proto tcp tcp dport != 53 reject
+add rule inet server output meta skuid 871 ip6 daddr { fd00:ec2::254, fd20:ce::254 } reject

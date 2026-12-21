@@ -1,51 +1,53 @@
 #!/bin/bash
-# Builds the Ubuntu 26.04 image that jobs boot from the pinned commit of
-# GitHub's runner-images, with Packer and QEMU in place of Azure or AWS, unless
-# it's built already. Jobs that start after it's done use it.
+# Makes the image jobs boot: the base disk this image ships, or with any tools
+# TOOLS turns on, a copy of it with them installed by runner-images' own
+# scripts in a VM. Jobs that start after it's done use it.
 set -euo pipefail
-
-RUNNER_IMAGES=693a7c7b38612637b096bdd04dd4df230c3a8e7c
-RUNNER_IMAGES_SHA256=93bb1061cce2922d8e77f20f08d25e1554bff2928e7836bfabe4f8781f7d7fe2
-PACKER_VERSION=1.16.3
-PACKER_SHA256=9d625866a239583652e6ea210234abfd6416a27459cd482e5a03a845b9726d6c
-QEMU_PLUGIN_VERSION=1.1.8
-
+share=/usr/share/github-runner
 dir=/var/lib/github-runner
-version=${RUNNER_IMAGES:0:12}
-[ "$(readlink $dir/images/current 2>/dev/null)" != "$version.qcow2" ] || exit 0
+mkdir -p $dir/images
+
+# Each tool brings the tools ./tools says it needs.
+want=" "
+add() {
+	local t
+	[[ $want == *" $1 "* ]] && return
+	awk -v t="$1" '$1 == t {f = 1} END {exit !f}' $share/tools || { echo "No such tool: $1" >&2; exit 1; }
+	want+="$1 "
+	for t in $(awk -v t="$1" '$1 == t && $2 != "-" {gsub(",", " ", $2); print $2}' $share/tools); do add "$t"; done
+}
+tools=${TOOLS:-}
+[[ " $tools " != *" all "* ]] || tools=$(awk '!/^#/ && $1 != "base" {print $1}' $share/tools | sort -u)
+for t in $tools; do add "$t"; done
+steps=$(awk -v w="$want" '!/^#/ && index(w, " " $1 " ") {print $3}' $share/tools)
+
+if [ -z "$steps" ]; then
+	ln -sfn $share/base.qcow2 $dir/images/current
+	find $dir/images -name '*.qcow2' -delete
+	exit
+fi
+
+image=$({ cat $share/base.version; echo $steps; } | sha256sum | cut -c1-12).qcow2
+[ "$(readlink $dir/images/current 2>/dev/null)" != "$image" ] || exit 0
 
 build=$dir/build
 rm -rf $build
-mkdir -p $build/tmp $build/src $dir/images
+mkdir -p $build
 cd $build
-export CHECKPOINT_DISABLE=1 PACKER_PLUGIN_PATH=$build/plugins PACKER_CACHE_DIR=$build/cache TMPDIR=$build/tmp
+echo "Installing $want"
+cp --sparse=always $share/base.qcow2 disk.qcow2
+passt --quiet --one-off --socket net --map-host-loopback none --dns-forward 169.254.1.1
+qemu-system-x86_64 -nodefaults -display none -no-reboot \
+	-machine q35,accel=kvm -cpu host -smp "$(nproc)" -m 16G \
+	-drive if=none,id=disk,file=disk.qcow2,format=qcow2,cache=unsafe,discard=unmap \
+	-device virtio-scsi-pci -device scsi-hd,drive=disk,bootindex=0 \
+	-netdev stream,id=net,server=off,addr.type=unix,addr.path=net -device virtio-net-pci,netdev=net \
+	-device virtio-rng-pci -device virtio-serial -chardev file,id=log,path=/dev/stdout -device virtserialport,chardev=log,name=github-runner \
+	-smbios "type=11,value=io.systemd.credential:github-runner.install=$(echo $steps)" | tee console
+grep -aq '^github-runner-install: done' console
 
-# Packer's license allows this host's own use but not shipping it in the image.
-curl -fsSLo packer.zip "https://releases.hashicorp.com/packer/$PACKER_VERSION/packer_${PACKER_VERSION}_linux_amd64.zip"
-echo "$PACKER_SHA256  packer.zip" | sha256sum -c
-unzip -q packer.zip packer
-./packer plugins install github.com/hashicorp/qemu "v$QEMU_PLUGIN_VERSION"
-
-curl -fsSLo src.tar.gz "https://github.com/actions/runner-images/archive/$RUNNER_IMAGES.tar.gz"
-echo "$RUNNER_IMAGES_SHA256  src.tar.gz" | sha256sum -c
-tar -xzf src.tar.gz -C src --strip-components 1
-
-# Swap the template's cloud sources for QEMU's and add a last step that sets
-# the image up to run one job per boot.
-t=src/images/ubuntu/templates
-b=$t/build.ubuntu-26_04.pkr.hcl
-find $t -name '*.pkr.hcl' ! -path "$b" ! -name locals.ubuntu.pkr.hcl ! -name variable.ubuntu.pkr.hcl -delete
-cp /usr/share/github-runner/source.pkr.hcl $t/
-sed -i 's/^  sources = .*/  sources = ["source.qemu.image"]/' $b
-[ "$(tail -n1 $b)" = "}" ]
-sed -i '$d' $b
-cat /usr/share/github-runner/provisioner.pkr.hcl - <<<"}" >>$b
-
-./packer build -color=false -var image_os=ubuntu26 -var "image_version=$version" \
-	-var "cpus=$(nproc)" -var "password=$(head -c 24 /dev/urandom | base64)" $t
-
-mv output/image.qcow2 $dir/images/$version.qcow2
-ln -sfn $version.qcow2 $dir/images/next
+mv disk.qcow2 $dir/images/$image
+ln -sfn $image $dir/images/next
 mv -T $dir/images/next $dir/images/current
-find $dir/images -name '*.qcow2' ! -name $version.qcow2 -delete
+find $dir/images -name '*.qcow2' ! -name $image -delete
 rm -rf $build

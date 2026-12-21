@@ -4,6 +4,7 @@ Documentation=https://github.com/kheepercom/bootc/tree/main/github-runner
 Wants=network-online.target
 After=network-online.target github-runner-disk.service
 Requires=github-runner-disk.service
+StartLimitIntervalSec=0
 ConditionPathExists=/etc/github-runner/github-runner.env
 
 [Service]

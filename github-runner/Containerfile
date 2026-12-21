@@ -1,23 +1,32 @@
+# The disk jobs boot. Bump its number when base/ changes, and the update bot
+# moves it with base/build's runner-images pin.
+ARG BASE=us.kheeper.com/bootc/github-runner/base:693a7c7b3861-1
+FROM $BASE AS base
+
 FROM us.kheeper.com/bootc/server:45
 
-RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y qemu-kvm-core qemu-img passt xorriso unzip \
+RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y qemu-kvm-core qemu-img passt \
 	&& rm -rf /var/lib/dnf /var/log/* /var/cache/ldconfig /run/dnf
 
-# Each job boots a VM of GitHub's own runner image, which the host builds on
-# first boot, and unpacks the runner from this image's tarball on a read-only
-# disk.
+# Each job boots a VM over the base disk, or over the host's own copy of it with
+# the tools its config turns on, and unpacks the runner from this image's
+# tarball on a read-only disk.
 ARG VERSION=2.339.1
 ARG SHA256=54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f
+ARG BASE
 RUN mkdir /usr/share/github-runner \
 	&& curl -fsSLo /usr/share/github-runner/actions-runner.tar.gz https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-x64-${VERSION}.tar.gz \
 	&& echo "${SHA256}  /usr/share/github-runner/actions-runner.tar.gz" | sha256sum -c \
-	&& gunzip /usr/share/github-runner/actions-runner.tar.gz
+	&& gunzip /usr/share/github-runner/actions-runner.tar.gz \
+	&& echo "$BASE" >/usr/share/github-runner/base.version
+COPY --from=base /base.qcow2 /tools /usr/share/github-runner/
 
-COPY source.pkr.hcl provisioner.pkr.hcl guest-setup /usr/share/github-runner/
 COPY github-runner github-runner-image /usr/libexec/
-COPY github-runner@.service github-runner-image.service github-runner-disk.service /usr/lib/systemd/system/
+COPY github-runner@.service github-runner-vm@.service github-runner-image.service github-runner-disk.service /usr/lib/systemd/system/
 COPY github-runner-generator /usr/lib/systemd/system-generators/
+COPY github-runner.sysusers /usr/lib/sysusers.d/github-runner.conf
 COPY github-runner.tmpfiles /usr/lib/tmpfiles.d/github-runner.conf
+COPY github-runner.nft /usr/lib/nftables/server.d/
 RUN --mount=type=bind,from=lib,target=/mnt/lib /mnt/lib/disk/install \
 	&& mkdir -m 0700 /etc/github-runner \
 	&& systemctl enable github-runner-image

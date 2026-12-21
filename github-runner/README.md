@@ -29,6 +29,8 @@ LABELS=big
 # Optional size of each job's VM, 4 vCPUs and 8G by default.
 CPUS=4
 MEMORY=8G
+# Optional tools to add to the image jobs boot.
+TOOLS="rust java"
 ```
 
 `URL` is an organization or a repository.
@@ -39,19 +41,27 @@ Jobs with `runs-on: self-hosted`, or any of the runner's labels, then run here.
 
 ## The runner image
 
-On first boot, `github-runner-image` builds the image jobs boot from a pinned commit of [actions/runner-images](https://github.com/actions/runner-images): the same Packer template and install scripts GitHub builds its hosted Ubuntu 26.04 (`ubuntu-latest`) image from, on Ubuntu's cloud image with QEMU in place of Azure.
-That takes about an hour and tens of gigabytes of downloads, and runners register with GitHub only once it's done; a failed build retries every 15 minutes.
+Jobs boot a VM of Ubuntu 26.04 set up by the install scripts of [actions/runner-images](https://github.com/actions/runner-images), the ones GitHub's hosted runners are built with, from a pinned commit.
+This image ships a base disk with what those runners call the common toolset: Docker, Git, Node.js, Python, PowerShell, the AWS, Azure, Google Cloud and GitHub CLIs, the common apt packages, PostgreSQL and Go.
+Runners take jobs on it as soon as the server boots.
+
+`TOOLS` adds tools from the rest of the hosted image, separated by spaces, or `all` for all of them:
+
+`android`, `apache`, `awf`, `bazel`, `chrome`, `clang`, `cmake`, `codeql`, `container_tools`, `copilot_cli`, `dotnet`, `edge`, `firefox`, `gcc_compilers`, `gfortran`, `haskell`, `homebrew`, `java`, `kotlin`, `kubernetes_tools`, `mysql`, `nginx`, `ninja`, `node_versions`, `packer`, `php`, `powershell_az`, `pypy`, `python_versions`, `ruby`, `rust`, `selenium`, `swift`, `vcpkg`
+
+`github-runner-image` then installs them on a copy of the base disk, with the same scripts and their tests, in a VM.
+Some bring others along: `android`, `kotlin` and `selenium` install `java` too.
+It takes a few minutes a tool, and about half an hour with `all`; runners register once it's done, and a failure retries every 15 minutes.
 Follow it with `sudo journalctl -fu github-runner-image`.
+When `TOOLS` or the base disk changes, it installs them again in the background and moves jobs to the new disk once it's done.
 
-The pin moves to runner-images' latest commit when GitHub publishes a new Ubuntu 26.04 image, about weekly, and hosts then build it in the background and move jobs to it once it's done.
-
-Packer's license allows this use but not shipping Packer in this image, so the build downloads it from HashiCorp.
+The pinned commit moves when GitHub publishes a new Ubuntu 26.04 image, about weekly.
 
 ## Disks
 
 Runner images and job disks live in `/var/lib/github-runner`.
 If the host has an NVMe disk with no partitions and no filesystem, `github-runner-disk` formats it as XFS, labelled `gh-runner`, and mounts it there; otherwise they stay on `/var`.
-A build needs about 200GB free.
+Installing tools needs about twice the disk they take, up to about 150GB with `all`.
 
 ## Draining
 
@@ -68,8 +78,9 @@ The runner itself comes from this image (checksum pinned) on a read-only disk, s
 The host registers a [just-in-time runner](https://docs.github.com/en/rest/actions/self-hosted-runners#create-configuration-for-a-just-in-time-runner-for-an-organization) for each job, so the token never reaches a VM, and unregisters it if the job's VM is stopped.
 The runner's output shows up in `sudo journalctl -u 'github-runner@*'`.
 
-A VM's memory isn't reserved up front, and freed memory goes back to the host, but set `RUNNERS` no higher than the host could hold at `MEMORY` each, plus 16G while a runner image builds.
+A VM's memory isn't reserved up front, and freed memory goes back to the host, but set `RUNNERS` no higher than the host could hold at `MEMORY` each, plus 16G while tools install.
 
-VMs use user-mode networking, so they can't reach each other.
+QEMU runs as an unprivileged user that sees only its own job's disk.
+VMs use user-mode networking, so they can't reach each other, services on the host's localhost or a cloud's metadata.
 No ports are opened: runners only connect out to GitHub.
 Don't use it for public repositories, where pull requests from forks can run jobs.

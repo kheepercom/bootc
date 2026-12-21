@@ -1,8 +1,10 @@
 #!/bin/bash
-# Last step of the runner image build. Sets the image up to boot, run one job
-# as the runner user, as on GitHub's hosted runners, and power off.
+# Last step of the base image build. Sets the image up to boot, run one job as
+# the runner user, as on GitHub's hosted runners, and power off, or with the
+# github-runner.install credential to install more tools and power off.
 set -euxo pipefail
 
+userdel -r ubuntu
 useradd -m -u 1001 -s /bin/bash -G adm,users,systemd-journal,docker runner
 echo 'runner ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/runner
 chmod 0440 /etc/sudoers.d/runner
@@ -31,6 +33,7 @@ Description=GitHub Actions runner for one job
 Wants=network-online.target
 After=network-online.target docker.service dev-virtio\x2dports-github\x2drunner.device dev-disk-by\x2did-virtio\x2dactions\x2drunner.device
 Requires=dev-virtio\x2dports-github\x2drunner.device dev-disk-by\x2did-virtio\x2dactions\x2drunner.device
+ConditionCredential=github-runner.jit
 
 [Service]
 User=runner
@@ -45,6 +48,7 @@ ExecStopPost=+/usr/bin/systemctl --no-block poweroff
 [Install]
 WantedBy=multi-user.target
 UNIT
-systemctl enable github-runner.service
+systemctl enable github-runner.service github-runner-install.service
+cloud-init clean --logs
 
 truncate -s 0 /etc/machine-id

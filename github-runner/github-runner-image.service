@@ -1,5 +1,5 @@
 [Unit]
-Description=Build the GitHub Actions runner image
+Description=Make the GitHub Actions runner image
 Documentation=https://github.com/kheepercom/bootc/tree/main/github-runner
 Wants=network-online.target
 After=network-online.target github-runner-disk.service
@@ -7,6 +7,7 @@ Requires=github-runner-disk.service
 
 [Service]
 Type=exec
+EnvironmentFile=-/etc/github-runner/github-runner.env
 ExecStart=/usr/libexec/github-runner-image
 Nice=10
 Restart=on-failure

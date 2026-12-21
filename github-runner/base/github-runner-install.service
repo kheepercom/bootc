@@ -1,0 +1,17 @@
+[Unit]
+Description=Install tools with runner-images' scripts, then power off
+Wants=network-online.target
+After=network-online.target
+ConditionCredential=github-runner.install
+
+[Service]
+Type=oneshot
+ImportCredential=github-runner.install
+StandardOutput=file:/dev/virtio-ports/github-runner
+StandardError=inherit
+ExecStart=/bin/sh -c '/usr/local/libexec/github-runner-install $(cat "$CREDENTIALS_DIRECTORY/github-runner.install") && fstrim -av && echo "github-runner-install: done"'
+ExecStopPost=/usr/bin/systemctl --no-block poweroff
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

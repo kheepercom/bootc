@@ -27,7 +27,10 @@
     "labels": {
       "type": "array",
       "kheeper.confirm": true,
-      "items": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      },
       "default": [],
       "description": "Labels added to self-hosted, linux and x64."
     },
@@ -42,8 +45,199 @@
       "title": "Memory per job (GB)",
       "minimum": 1,
       "default": 8
+    },
+    "tools": {
+      "type": "object",
+      "title": "Tools",
+      "description": "Tools to add to the image jobs boot, which has GitHub's base toolset, PostgreSQL and Go. The server installs them with GitHub's own scripts, a few minutes each, before runners register, and again when either changes.",
+      "properties": {
+        "all": {
+          "type": "boolean",
+          "title": "Everything",
+          "default": false,
+          "description": "Every tool below: the same toolset as GitHub's hosted ubuntu-latest, which takes about half an hour to install."
+        },
+        "android": {
+          "type": "boolean",
+          "title": "Android SDK",
+          "default": false,
+          "description": "Also installs Java (Temurin JDKs), Maven, Gradle and Ant."
+        },
+        "apache": {
+          "type": "boolean",
+          "title": "Apache",
+          "default": false
+        },
+        "awf": {
+          "type": "boolean",
+          "title": "Agent Workflow Firewall",
+          "default": false
+        },
+        "bazel": {
+          "type": "boolean",
+          "title": "Bazel and Bazelisk",
+          "default": false
+        },
+        "chrome": {
+          "type": "boolean",
+          "title": "Google Chrome and ChromeDriver",
+          "default": false
+        },
+        "clang": {
+          "type": "boolean",
+          "title": "Clang and LLVM",
+          "default": false
+        },
+        "cmake": {
+          "type": "boolean",
+          "title": "CMake",
+          "default": false
+        },
+        "codeql": {
+          "type": "boolean",
+          "title": "CodeQL",
+          "default": false
+        },
+        "container_tools": {
+          "type": "boolean",
+          "title": "Podman, Buildah and Skopeo",
+          "default": false
+        },
+        "copilot_cli": {
+          "type": "boolean",
+          "title": "GitHub Copilot CLI",
+          "default": false
+        },
+        "dotnet": {
+          "type": "boolean",
+          "title": ".NET SDKs",
+          "default": false
+        },
+        "edge": {
+          "type": "boolean",
+          "title": "Microsoft Edge and its WebDriver",
+          "default": false
+        },
+        "firefox": {
+          "type": "boolean",
+          "title": "Firefox and geckodriver",
+          "default": false
+        },
+        "gcc_compilers": {
+          "type": "boolean",
+          "title": "GCC versions",
+          "default": false
+        },
+        "gfortran": {
+          "type": "boolean",
+          "title": "GNU Fortran",
+          "default": false
+        },
+        "haskell": {
+          "type": "boolean",
+          "title": "GHC, Cabal and Stack",
+          "default": false
+        },
+        "homebrew": {
+          "type": "boolean",
+          "title": "Homebrew",
+          "default": false
+        },
+        "java": {
+          "type": "boolean",
+          "title": "Java (Temurin JDKs), Maven, Gradle and Ant",
+          "default": false
+        },
+        "kotlin": {
+          "type": "boolean",
+          "title": "Kotlin",
+          "default": false,
+          "description": "Also installs Java (Temurin JDKs), Maven, Gradle and Ant."
+        },
+        "kubernetes_tools": {
+          "type": "boolean",
+          "title": "kubectl, Helm, kind, kustomize and minikube",
+          "default": false
+        },
+        "mysql": {
+          "type": "boolean",
+          "title": "MySQL",
+          "default": false
+        },
+        "nginx": {
+          "type": "boolean",
+          "title": "nginx",
+          "default": false
+        },
+        "ninja": {
+          "type": "boolean",
+          "title": "Ninja",
+          "default": false
+        },
+        "node_versions": {
+          "type": "boolean",
+          "title": "More Node.js versions",
+          "default": false
+        },
+        "packer": {
+          "type": "boolean",
+          "title": "Packer",
+          "default": false
+        },
+        "php": {
+          "type": "boolean",
+          "title": "PHP and Composer",
+          "default": false
+        },
+        "powershell_az": {
+          "type": "boolean",
+          "title": "Azure PowerShell modules",
+          "default": false
+        },
+        "pypy": {
+          "type": "boolean",
+          "title": "PyPy",
+          "default": false
+        },
+        "python_versions": {
+          "type": "boolean",
+          "title": "More Python versions",
+          "default": false
+        },
+        "ruby": {
+          "type": "boolean",
+          "title": "Ruby",
+          "default": false
+        },
+        "rust": {
+          "type": "boolean",
+          "title": "Rust",
+          "default": false
+        },
+        "selenium": {
+          "type": "boolean",
+          "title": "Selenium Server",
+          "default": false,
+          "description": "Also installs Java (Temurin JDKs), Maven, Gradle and Ant."
+        },
+        "swift": {
+          "type": "boolean",
+          "title": "Swift",
+          "default": false
+        },
+        "vcpkg": {
+          "type": "boolean",
+          "title": "vcpkg",
+          "default": false
+        }
+      },
+      "default": {},
+      "additionalProperties": false
     }
   },
-  "required": ["url", "token"],
+  "required": [
+    "url",
+    "token"
+  ],
   "additionalProperties": false
 }

@@ -1,0 +1,72 @@
+#!/bin/bash
+# Builds base.qcow2, the disk github-runner's jobs boot: Ubuntu's cloud image
+# with the base steps in ./tools of runner-images' install scripts, run by
+# cloud-init in a VM. Needs KVM, QEMU, passt and xorriso, and about 30GB free.
+set -euo pipefail
+
+RUNNER_IMAGES=693a7c7b38612637b096bdd04dd4df230c3a8e7c
+RUNNER_IMAGES_SHA256=93bb1061cce2922d8e77f20f08d25e1554bff2928e7836bfabe4f8781f7d7fe2
+CLOUD_IMAGE=https://cloud-images.ubuntu.com/releases/resolute/release/ubuntu-26.04-server-cloudimg-amd64.img
+
+cd "$(dirname "$0")"
+work=$(mktemp -d -p "$PWD")
+trap 'rm -rf "$work"' EXIT
+
+curl -fsSLo "$work/cloud.img" $CLOUD_IMAGE
+curl -fsSL "${CLOUD_IMAGE%/*}/SHA256SUMS" | awk -v f="*${CLOUD_IMAGE##*/}" '$2 == f {print $1 "  '"$work"'/cloud.img"}' | sha256sum -c
+qemu-img convert -O qcow2 "$work/cloud.img" "$work/disk.qcow2"
+rm "$work/cloud.img"
+qemu-img resize -q "$work/disk.qcow2" 150G
+
+seed=$work/seed
+mkdir "$seed"
+curl -fsSLo "$seed/src.tar.gz" "https://github.com/actions/runner-images/archive/$RUNNER_IMAGES.tar.gz"
+echo "$RUNNER_IMAGES_SHA256  $seed/src.tar.gz" | sha256sum -c
+cp install guest-setup github-runner-install.service "$seed/"
+awk '$1 == "base" {print $3}' tools >"$seed/steps"
+echo "${RUNNER_IMAGES:0:12}" >"$seed/version"
+touch "$seed/meta-data"
+cat >"$seed/user-data" <<'YAML'
+#cloud-config
+runcmd:
+  - [sh, -c, "mkdir /run/seed && mount -L cidata /run/seed && systemd-run --wait -p StandardOutput=file:/dev/virtio-ports/github-runner -p StandardError=inherit bash -x /run/seed/bootstrap; poweroff"]
+YAML
+# Lays /imagegeneration out as the Packer template does, runs the steps, then
+# readies the image for jobs.
+cat >"$seed/bootstrap" <<'SH'
+set -euo pipefail
+dir=/imagegeneration src=/run/seed
+mkdir -p /tmp/ri $dir
+tar -xzf $src/src.tar.gz -C /tmp/ri --strip-components 1
+u=/tmp/ri/images/ubuntu
+cp -r $u/scripts/helpers $dir/helpers
+cp -r $u/scripts/build $dir/installers
+cp -r $u/assets/post-gen $dir/post-generation
+cp -r $u/scripts/tests $dir/tests
+cp -r $u/scripts/docs-gen $dir/SoftwareReport
+cp -r /tmp/ri/helpers/software-report-base $dir/SoftwareReport/
+cp $u/toolsets/toolset-2604.json $src/version $dir/
+chmod 777 $dir
+install -D -m 0755 $src/install /usr/local/libexec/github-runner-install
+install -m 0644 $src/github-runner-install.service /etc/systemd/system/
+/usr/local/libexec/github-runner-install $(cat $src/steps)
+bash -x $src/guest-setup
+rm -rf /tmp/ri
+fstrim -av
+echo "github-runner-base: done"
+SH
+xorriso -as mkisofs -quiet -V cidata -J -R -o "$work/seed.iso" "$seed"
+
+# The bootstrap's output comes back on a virtio serial port: the console's
+# getty hangs up writers to ttyS0.
+passt --quiet --one-off --socket "$work/net" --map-host-loopback none --dns-forward 169.254.1.1
+qemu-system-x86_64 -nodefaults -display none -no-reboot \
+	-machine q35,accel=kvm -cpu host -smp "$(nproc)" -m 4G \
+	-drive if=virtio,file="$work/disk.qcow2",format=qcow2,cache=unsafe,discard=unmap \
+	-drive if=virtio,file="$work/seed.iso",format=raw,readonly=on \
+	-netdev stream,id=net,server=off,addr.type=unix,addr.path="$work/net" -device virtio-net-pci,netdev=net \
+	-device virtio-rng-pci -serial file:"$work/console" \
+	-device virtio-serial -chardev file,id=log,path=/dev/stdout -device virtserialport,chardev=log,name=github-runner | tee "$work/log"
+grep -aq '^github-runner-base: done' "$work/log"
+
+qemu-img convert -O qcow2 "$work/disk.qcow2" base.qcow2

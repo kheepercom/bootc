@@ -1,0 +1,53 @@
+[Unit]
+Description=VM for GitHub Actions runner %i's job
+Documentation=https://github.com/kheepercom/bootc/tree/main/github-runner
+
+[Service]
+Type=exec
+User=github-runner
+EnvironmentFile=/var/lib/github-runner/jobs/%i/env
+WorkingDirectory=/var/lib/github-runner/jobs/%i
+# QEMU can start passt itself, but sometimes closes a vCPU's descriptor when it
+# does, which hangs the VM. DNS goes through the host's resolver, which is often
+# on the localhost that VMs can't reach. The guest runs the job and powers off,
+# and the runner's output comes back on a virtio serial port, through a pipe
+# since QEMU can't open journald's socket.
+ExecStart=/bin/sh -c 'passt --quiet --one-off --socket /tmp/net --map-host-loopback none --dns-forward 169.254.1.1 && qemu-system-x86_64 -name github-runner-%i -nodefaults -display none -no-reboot \
+	-machine q35,accel=kvm -cpu host -smp ${CPUS} -m ${MEMORY} \
+	-drive if=none,id=disk,file=disk.qcow2,format=qcow2,cache=unsafe,discard=unmap \
+	-device virtio-scsi-pci -device scsi-hd,drive=disk,bootindex=0 \
+	-drive if=none,id=runner,file=/usr/share/github-runner/actions-runner.tar,format=raw,readonly=on \
+	-device virtio-blk-pci,drive=runner,serial=actions-runner \
+	-netdev stream,id=net,server=off,addr.type=unix,addr.path=/tmp/net -device virtio-net-pci,netdev=net \
+	-device virtio-rng-pci -device virtio-balloon-pci,free-page-reporting=on \
+	-device virtio-serial -chardev file,id=log,path=/dev/stdout -device virtserialport,chardev=log,name=github-runner \
+	-smbios type=11,path=jit | cat'
+# SELinux keeps systemd from removing the socket along with /tmp.
+ExecStopPost=/bin/rm -f /tmp/net
+# Longer than a job's default limit of 6 hours.
+RuntimeMaxSec=7h
+
+# QEMU runs untrusted jobs, so it sees only its own and the images.
+TemporaryFileSystem=/var/lib/github-runner
+BindPaths=/var/lib/github-runner/jobs/%i
+BindReadOnlyPaths=/var/lib/github-runner/images
+InaccessiblePaths=/etc/github-runner
+CapabilityBoundingSet=
+DevicePolicy=closed
+DeviceAllow=/dev/kvm rw
+DeviceAllow=/dev/net/tun rw
+LockPersonality=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
