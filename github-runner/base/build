@@ -17,6 +17,7 @@ curl -fsSL "${CLOUD_IMAGE%/*}/SHA256SUMS" | awk -v f="*${CLOUD_IMAGE##*/}" '$2 =
 qemu-img convert -O qcow2 "$work/cloud.img" "$work/disk.qcow2"
 rm "$work/cloud.img"
 qemu-img resize -q "$work/disk.qcow2" 150G
+truncate -s 64M "$work/kernel"
 
 seed=$work/seed
 mkdir "$seed"
@@ -50,6 +51,7 @@ chmod 777 $dir
 install -D -m 0755 $src/install /usr/local/libexec/github-runner-install
 install -m 0644 $src/github-runner-install.service /etc/systemd/system/
 /usr/local/libexec/github-runner-install $(cat $src/steps)
+tar -chf /dev/disk/by-id/virtio-kernel -C /boot vmlinuz
 bash -x $src/guest-setup
 rm -rf /tmp/ri
 fstrim -av
@@ -62,11 +64,15 @@ xorriso -as mkisofs -quiet -V cidata -J -R -o "$work/seed.iso" "$seed"
 passt --quiet --one-off --socket "$work/net" --map-host-loopback none --dns-forward 169.254.1.1
 qemu-system-x86_64 -nodefaults -display none -no-reboot \
 	-machine q35,accel=kvm -cpu host -smp "$(nproc)" -m 4G \
-	-drive if=virtio,file="$work/disk.qcow2",format=qcow2,cache=unsafe,discard=unmap \
+	-drive if=none,id=disk,file="$work/disk.qcow2",format=qcow2,cache=unsafe,discard=unmap -device virtio-blk-pci,drive=disk,bootindex=0 \
 	-drive if=virtio,file="$work/seed.iso",format=raw,readonly=on \
+	-drive if=none,id=kernel,file="$work/kernel",format=raw -device virtio-blk-pci,drive=kernel,serial=kernel \
 	-netdev stream,id=net,server=off,addr.type=unix,addr.path="$work/net" -device virtio-net-pci,netdev=net \
 	-device virtio-rng-pci -serial file:"$work/console" \
 	-device virtio-serial -chardev file,id=log,path=/dev/stdout -device virtserialport,chardev=log,name=github-runner | tee "$work/log"
 grep -aq '^github-runner-base: done' "$work/log"
 
+# Jobs boot the kernel directly, skipping the firmware, GRUB and initrd.
+tar -xf "$work/kernel" vmlinuz
+chmod 0644 vmlinuz
 qemu-img convert -O qcow2 "$work/disk.qcow2" base.qcow2

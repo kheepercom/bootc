@@ -38,9 +38,10 @@ echo "Installing $want"
 cp --sparse=always $share/base.qcow2 disk.qcow2
 passt --quiet --one-off --socket net --map-host-loopback none --dns-forward 169.254.1.1
 qemu-system-x86_64 -nodefaults -display none -no-reboot \
-	-machine q35,accel=kvm -cpu host -smp "$(nproc)" -m 16G \
+	-machine pc,accel=kvm -cpu host -smp "$(nproc)" -m 16G \
+	-kernel /usr/share/github-runner/vmlinuz -append "root=/dev/sda1 rw quiet rootflags=nobarrier,data=writeback,journal_async_commit,commit=30" \
 	-drive if=none,id=disk,file=disk.qcow2,format=qcow2,cache=unsafe,discard=unmap \
-	-device virtio-scsi-pci -device scsi-hd,drive=disk,bootindex=0 \
+	-device virtio-scsi-pci -device scsi-hd,drive=disk \
 	-netdev stream,id=net,server=off,addr.type=unix,addr.path=net -device virtio-net-pci,netdev=net \
 	-device virtio-rng-pci -device virtio-serial -chardev file,id=log,path=/dev/stdout -device virtserialport,chardev=log,name=github-runner \
 	-smbios "type=11,value=io.systemd.credential:github-runner.install=$(echo $steps)" | tee console

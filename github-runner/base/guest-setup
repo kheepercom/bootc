@@ -24,14 +24,20 @@ network:
 YAML
 chmod 0600 /etc/netplan/90-github-runner.yaml
 
-# The host attaches the runner as a tarball on a read-only disk, passes the
-# job's just-in-time config as a credential, and reads the runner's output from
-# a virtio serial port.
+# Jobs boot the kernel directly, so they skip /boot, and docker and snapd start
+# when something first uses their sockets.
+sed -i '/^LABEL=BOOT\|^LABEL=UEFI/d' /etc/fstab
+systemctl disable grub-initrd-fallback.service grub2-common.service snapd.service snapd.seeded.service snapd.apparmor.service
+
+# The host attaches the runner as a filesystem on a read-only disk, under an
+# overlay for its config and logs, passes the job's just-in-time config as a
+# credential, and reads the runner's output from a virtio serial port. The disk
+# is thrown away, so the VM powers off without shutting down.
 cat >/etc/systemd/system/github-runner.service <<'UNIT'
 [Unit]
 Description=GitHub Actions runner for one job
 Wants=network-online.target
-After=network-online.target docker.service dev-virtio\x2dports-github\x2drunner.device dev-disk-by\x2did-virtio\x2dactions\x2drunner.device
+After=network-online.target dev-virtio\x2dports-github\x2drunner.device dev-disk-by\x2did-virtio\x2dactions\x2drunner.device
 Requires=dev-virtio\x2dports-github\x2drunner.device dev-disk-by\x2did-virtio\x2dactions\x2drunner.device
 ConditionCredential=github-runner.jit
 
@@ -41,9 +47,9 @@ EnvironmentFile=/etc/environment
 ImportCredential=github-runner.jit
 StandardOutput=file:/dev/virtio-ports/github-runner
 StandardError=inherit
-ExecStartPre=+/bin/sh -c 'mkdir ~runner/actions-runner && tar -x -C ~runner/actions-runner </dev/disk/by-id/virtio-actions-runner && chown -R runner: ~runner/actions-runner'
+ExecStartPre=+/bin/sh -c 'mkdir -p /run/actions-runner /home/runner/actions-runner /home/runner/.actions-runner/work && install -d -o runner -g runner /home/runner/.actions-runner/upper && mount -o ro /dev/disk/by-id/virtio-actions-runner /run/actions-runner && mount -t overlay -o lowerdir=/run/actions-runner,upperdir=/home/runner/.actions-runner/upper,workdir=/home/runner/.actions-runner/work overlay /home/runner/actions-runner'
 ExecStart=/bin/bash -c 'cd ~/actions-runner && exec ./run.sh --jitconfig "$(<"$CREDENTIALS_DIRECTORY/github-runner.jit")"'
-ExecStopPost=+/usr/bin/systemctl --no-block poweroff
+ExecStopPost=+/usr/bin/systemctl poweroff -ff
 
 [Install]
 WantedBy=multi-user.target

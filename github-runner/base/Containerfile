@@ -1,3 +1,4 @@
-# The disk github-runner's jobs boot, made by ./build, and the steps it ran.
+# The disk github-runner's jobs boot and its kernel, made by ./build, and the
+# steps it ran.
 FROM scratch
-COPY base.qcow2 tools /
+COPY base.qcow2 vmlinuz tools /

@@ -3,23 +3,28 @@
 ARG BASE=us.kheeper.com/bootc/github-runner/base:693a7c7b3861-1
 FROM $BASE AS base
 
+# The runner, as a filesystem that job VMs mount instead of unpacking.
+FROM quay.io/fedora/fedora:45 AS runner
+ARG VERSION=2.339.1
+ARG SHA256=54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f
+RUN dnf install -yq erofs-utils \
+	&& curl -fsSLo /runner.tar.gz https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-x64-${VERSION}.tar.gz \
+	&& echo "${SHA256}  /runner.tar.gz" | sha256sum -c \
+	&& gunzip /runner.tar.gz \
+	&& mkfs.erofs --quiet --force-uid=1001 --force-gid=1001 --tar=f /actions-runner.erofs /runner.tar
+
 FROM us.kheeper.com/bootc/server:45
 
 RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y qemu-kvm-core qemu-img passt \
 	&& rm -rf /var/lib/dnf /var/log/* /var/cache/ldconfig /run/dnf
 
-# Each job boots a VM over the base disk, or over the host's own copy of it with
-# the tools its config turns on, and unpacks the runner from this image's
-# tarball on a read-only disk.
-ARG VERSION=2.339.1
-ARG SHA256=54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f
+# Each job boots the base disk's kernel on a VM over the base disk, or over the
+# host's own copy of it with the tools its config turns on, and mounts the
+# runner from a read-only disk.
 ARG BASE
-RUN mkdir /usr/share/github-runner \
-	&& curl -fsSLo /usr/share/github-runner/actions-runner.tar.gz https://github.com/actions/runner/releases/download/v${VERSION}/actions-runner-linux-x64-${VERSION}.tar.gz \
-	&& echo "${SHA256}  /usr/share/github-runner/actions-runner.tar.gz" | sha256sum -c \
-	&& gunzip /usr/share/github-runner/actions-runner.tar.gz \
-	&& echo "$BASE" >/usr/share/github-runner/base.version
-COPY --from=base /base.qcow2 /tools /usr/share/github-runner/
+RUN mkdir /usr/share/github-runner && echo "$BASE" >/usr/share/github-runner/base.version
+COPY --from=base /base.qcow2 /vmlinuz /tools /usr/share/github-runner/
+COPY --from=runner /actions-runner.erofs /usr/share/github-runner/
 
 COPY github-runner github-runner-image /usr/libexec/
 COPY github-runner@.service github-runner-vm@.service github-runner-image.service github-runner-disk.service /usr/lib/systemd/system/
