@@ -20,7 +20,7 @@ COPY headscale.caddyfile /etc/caddy/Caddyfile.d/headscale.caddyfile
 # Add a user with an SSH authorized key, etc...
 ```
 
-Start from upstream's [config-example.yaml](https://github.com/juanfont/headscale/blob/v0.29.8/config-example.yaml) and set at least these, leaving TLS to Caddy:
+Start from upstream's [config-example.yaml](https://github.com/juanfont/headscale/blob/v0.29.9/config-example.yaml) and set at least these, leaving TLS to Caddy:
 
 ```yaml
 server_url: https://headscale.example.com
