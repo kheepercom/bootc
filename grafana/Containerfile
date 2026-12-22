@@ -11,8 +11,8 @@ RUN curl -fsSLo /tmp/loki.zip https://github.com/grafana/loki/releases/download/
 
 FROM us.kheeper.com/bootc/server:45
 
-ARG VERSION=13.4.0
-ARG SHA256=536489fe267a1679697abd4b389223e0ed3a58a94837590ca4cf422ffe8c8d23
+ARG VERSION=13.4.1
+ARG SHA256=b5b19a018c5cd20bb94b6fdbe248a1572a04a51b060e9cf4ee16275ccc8f32ba
 RUN curl -fsSLo /tmp/grafana.tar.gz https://dl.grafana.com/oss/release/grafana-${VERSION}.linux-amd64.tar.gz \
 	&& echo "${SHA256}  /tmp/grafana.tar.gz" | sha256sum -c \
 	&& mkdir /usr/lib/grafana \
