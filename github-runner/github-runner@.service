@@ -2,7 +2,7 @@
 Description=GitHub Actions runner %i
 Documentation=https://github.com/kheepercom/bootc/tree/main/github-runner
 Wants=network-online.target
-After=network-online.target github-runner-disk.service
+After=network-online.target github-runner-disk.service github-runner-image.service
 Requires=github-runner-disk.service
 StartLimitIntervalSec=0
 ConditionPathExists=/etc/github-runner/github-runner.env

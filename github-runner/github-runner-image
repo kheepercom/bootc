@@ -1,11 +1,12 @@
 #!/bin/bash
 # Makes the image jobs boot: the base disk this image ships, or with any tools
 # TOOLS turns on, a copy of it with them installed by runner-images' own
-# scripts in a VM. Jobs that start after it's done use it.
+# scripts in a VM. Runners start once it's done.
 set -euo pipefail
 share=/usr/share/github-runner
 dir=/var/lib/github-runner
 mkdir -p $dir/images
+trap '[ ! -e $dir/images/current ] || exit 75' ERR
 
 # Each tool brings the tools ./tools says it needs.
 want=" "
@@ -48,6 +49,8 @@ qemu-system-x86_64 -nodefaults -display none -no-reboot \
 grep -aq '^github-runner-install: done' console
 
 mv disk.qcow2 $dir/images/$image
+# A later base's kernel wouldn't match this disk's modules.
+cp $share/vmlinuz $dir/images/vmlinuz
 ln -sfn $image $dir/images/next
 mv -T $dir/images/next $dir/images/current
 find $dir/images -name '*.qcow2' ! -name $image -delete

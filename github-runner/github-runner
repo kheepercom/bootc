@@ -37,7 +37,9 @@ if [ -e /run/github-runner/drain ]; then
 fi
 rm -rf "$work"
 mkdir -p "$work"
-qemu-img create -q -f qcow2 -F qcow2 -b "$(readlink -f $dir/images/current)" "$work/disk.qcow2"
+image=$(readlink -f $dir/images/current)
+qemu-img create -q -f qcow2 -F qcow2 -b "$image" "$work/disk.qcow2"
+ln -s "${image%/*}/vmlinuz" "$work/vmlinuz"
 
 body=$(jq -n --arg name "$(hostname)-$1-$(date +%s)" --arg labels "${LABELS:-}" \
 	'{name: $name, runner_group_id: 1, work_folder: "/home/runner/work", labels: (["self-hosted", "linux", "x64"] + ($labels | split(",") | map(select(. != ""))))}')

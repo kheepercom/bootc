@@ -49,7 +49,7 @@
     "tools": {
       "type": "object",
       "title": "Tools",
-      "description": "Tools to add to the image jobs boot, which has GitHub's base toolset, PostgreSQL and Go. The server installs them with GitHub's own scripts, a few minutes each, before runners register, and again when either changes.",
+      "description": "Tools to add to the image jobs boot, which has GitHub's base toolset, PostgreSQL and Go. The server installs them with GitHub's own scripts, a few minutes each, at boot before runners start, and again when either changes.",
       "properties": {
         "all": {
           "type": "boolean",

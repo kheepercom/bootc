@@ -51,9 +51,10 @@ Runners take jobs on it as soon as the server boots.
 
 `github-runner-image` then installs them on a copy of the base disk, with the same scripts and their tests, in a VM.
 Some bring others along: `android`, `kotlin` and `selenium` install `java` too, and `ninja` installs `cmake`.
-It takes a few minutes a tool, and about half an hour with `all`; runners register once it's done, and a failure retries every 15 minutes.
+It takes a few minutes a tool, and about half an hour with `all`; runners start once it's done.
 Follow it with `sudo journalctl -fu github-runner-image`.
-When `TOOLS` or the base disk changes, it installs them again in the background and moves jobs to the new disk once it's done.
+It runs only at boot, and only when `TOOLS` or the base disk has changed.
+If it fails, runners start on the previous disk and it tries again at the next boot, or when you run `sudo systemctl restart github-runner-image`; with no previous disk, it retries every 15 minutes.
 
 The pinned commit moves when GitHub publishes a new Ubuntu 26.04 image, about weekly.
 
@@ -78,7 +79,7 @@ The runner itself comes from this image (checksum pinned) on a read-only disk, s
 The host registers a [just-in-time runner](https://docs.github.com/en/rest/actions/self-hosted-runners#create-configuration-for-a-just-in-time-runner-for-an-organization) for each job, so the token never reaches a VM, and unregisters it if the job's VM is stopped.
 The runner's output shows up in `sudo journalctl -u 'github-runner@*'`.
 
-A VM's memory isn't reserved up front, and freed memory goes back to the host, but set `RUNNERS` no higher than the host could hold at `MEMORY` each, plus 16G while tools install.
+A VM's memory isn't reserved up front, and freed memory goes back to the host, but set `RUNNERS` no higher than the host could hold at `MEMORY` each.
 
 QEMU runs as an unprivileged user that sees only its own job's disk.
 VMs use user-mode networking, so they can't reach each other, services on the host's localhost or a cloud's metadata.

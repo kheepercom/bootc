@@ -6,12 +6,14 @@ After=network-online.target github-runner-disk.service
 Requires=github-runner-disk.service
 
 [Service]
-Type=exec
+Type=oneshot
 EnvironmentFile=-/etc/github-runner/github-runner.env
 ExecStart=/usr/libexec/github-runner-image
 Nice=10
 Restart=on-failure
 RestartSec=15min
+# It failed, but runners have an older image until the next boot.
+RestartPreventExitStatus=75
 
 [Install]
 WantedBy=multi-user.target
