@@ -59,7 +59,7 @@ android	java	install-android-sdk.sh
 pypy	-	install-pypy.sh
 base	-	install-python.sh
 base	-	install-zstd.sh
-ninja	-	install-ninja.sh
+ninja	cmake	install-ninja.sh
 base	-	install-docker.sh
 python_versions	-	toolcache:Python
 pypy	-	toolcache:PyPy

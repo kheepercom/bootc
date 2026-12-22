@@ -75,4 +75,4 @@ grep -aq '^github-runner-base: done' "$work/log"
 # Jobs boot the kernel directly, skipping the firmware, GRUB and initrd.
 tar -xf "$work/kernel" vmlinuz
 chmod 0644 vmlinuz
-qemu-img convert -O qcow2 "$work/disk.qcow2" base.qcow2
+qemu-img convert -c -O qcow2 -o compression_type=zstd "$work/disk.qcow2" base.qcow2

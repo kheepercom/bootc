@@ -172,7 +172,8 @@
         "ninja": {
           "type": "boolean",
           "title": "Ninja",
-          "default": false
+          "default": false,
+          "description": "Also installs CMake."
         },
         "node_versions": {
           "type": "boolean",

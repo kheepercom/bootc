@@ -50,7 +50,7 @@ Runners take jobs on it as soon as the server boots.
 `android`, `apache`, `awf`, `bazel`, `chrome`, `clang`, `cmake`, `codeql`, `container_tools`, `copilot_cli`, `dotnet`, `edge`, `firefox`, `gcc_compilers`, `gfortran`, `haskell`, `homebrew`, `java`, `kotlin`, `kubernetes_tools`, `mysql`, `nginx`, `ninja`, `node_versions`, `packer`, `php`, `powershell_az`, `pypy`, `python_versions`, `ruby`, `rust`, `selenium`, `swift`, `vcpkg`
 
 `github-runner-image` then installs them on a copy of the base disk, with the same scripts and their tests, in a VM.
-Some bring others along: `android`, `kotlin` and `selenium` install `java` too.
+Some bring others along: `android`, `kotlin` and `selenium` install `java` too, and `ninja` installs `cmake`.
 It takes a few minutes a tool, and about half an hour with `all`; runners register once it's done, and a failure retries every 15 minutes.
 Follow it with `sudo journalctl -fu github-runner-image`.
 When `TOOLS` or the base disk changes, it installs them again in the background and moves jobs to the new disk once it's done.
