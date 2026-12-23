@@ -8,4 +8,6 @@ Each tool turned on in `runner.tools` is installed on a copy of it, a few minute
 It happens at boot, when the tools or the base image have changed. If it fails, runners start on the previous image, without the change, until the next boot.
 Follow it with `sudo journalctl -fu github-runner-image`, and the runners with `sudo journalctl -u 'github-runner@*'`.
 
+Jobs have a disk at `/cache`, which also holds Docker's images and build cache. A successful job on the default branch leaves it for later jobs with the same name, if `runner.token` has the Actions read permission. The [README](https://github.com/kheepercom/bootc/tree/main/github-runner#cache) says how workflows use it.
+
 Before Kheeper reboots the server for a release, `kheeper.drain` stops the runners taking new jobs and waits, for up to 30 minutes, for running jobs to finish.

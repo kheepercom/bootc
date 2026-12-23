@@ -35,6 +35,7 @@ TOOLS="rust java"
 
 `URL` is an organization or a repository.
 `TOKEN` is a fine-grained personal access token with the organization's **Self-hosted runners** read and write permission, or the repository's **Administration** read and write permission (a classic token needs `admin:org` or `repo`).
+Add the **Actions** read permission, on the repositories whose jobs run here, to keep [caches](#cache) between jobs.
 In place of `TOKEN`, `TOKEN_FILE` can name a file holding it, such as a [systemd credential](https://systemd.io/CREDENTIALS/) in `%d`.
 
 Jobs with `runs-on: self-hosted`, or any of the runner's labels, then run here.
@@ -58,10 +59,44 @@ If it fails, runners start on the previous disk and it tries again at the next b
 
 The pinned commit moves when GitHub publishes a new Ubuntu 26.04 image, about weekly.
 
+## Cache
+
+Each job's VM has a disk at `/cache`, which also holds Docker's images, volumes and build cache.
+When a job succeeds on the default branch, after a push, a schedule or a manual run, its disk is kept, and later jobs with the same name in that workflow and repository start from a copy.
+Other jobs, such as those for pull requests, start from a copy too, but their changes are thrown away.
+When two runs of a job overlap, each has its own copy, and the last to finish is the one kept.
+
+So images that jobs pull are already there, and package managers can keep their downloads there in place of `actions/cache`:
+
+```yaml
+jobs:
+  test:
+    runs-on: self-hosted
+    env:
+      npm_config_cache: /cache/npm
+      GOMODCACHE: /cache/go
+```
+
+A job with its own `container` also needs `volumes: ["/cache:/cache"]`.
+For image builds, have `docker/setup-buildx-action` keep its builder:
+
+```yaml
+- uses: docker/setup-buildx-action@v3
+  with: {name: cached, keep-state: true}
+```
+
+The token needs the **Actions** read permission, since the host asks GitHub which job a VM is running; without it, `/cache` starts out empty.
+
+Pull requests can read what the default branch's jobs leave in the cache, so don't leave secrets there.
+
+A disk that's over 80% full, of 100GB, is dropped and the next job starts without one.
+When the filesystem they're on is over 80% full, the least recently used disks are deleted.
+
 ## Disks
 
-Runner images and job disks live in `/var/lib/github-runner`.
+Runner images, cache disks and job disks live in `/var/lib/github-runner`.
 If the host has an NVMe disk with no partitions and no filesystem, `github-runner-disk` formats it as XFS, labelled `gh-runner`, and mounts it there; otherwise they stay on `/var`.
+Cache copies are instant on XFS or Btrfs.
 Installing tools needs about twice the disk they take, up to about 150GB with `all`.
 
 ## Draining
@@ -81,7 +116,7 @@ The runner's output shows up in `sudo journalctl -u 'github-runner@*'`.
 
 A VM's memory isn't reserved up front, and freed memory goes back to the host, but set `RUNNERS` no higher than the host could hold at `MEMORY` each.
 
-QEMU runs as an unprivileged user that sees only its own job's disk.
+QEMU runs as an unprivileged user that sees only its own job's disks.
 VMs use user-mode networking, so they can't reach each other, services on the host's localhost or a cloud's metadata.
 No ports are opened: runners only connect out to GitHub.
 Don't use it for public repositories, where pull requests from forks can run jobs.

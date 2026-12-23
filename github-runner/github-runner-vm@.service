@@ -13,7 +13,8 @@ WorkingDirectory=/var/lib/github-runner/jobs/%i
 # goes through the host's resolver, which is often on the localhost that VMs
 # can't reach. The guest runs the job and powers off, and the runner's output
 # comes back on a virtio serial port, through a pipe since QEMU can't open
-# journald's socket.
+# journald's socket. When a job starts, the guest asks for its cache disk on
+# another port, and the host attaches it over QMP.
 ExecStart=/bin/sh -c 'passt --quiet --one-off --socket /tmp/net --map-host-loopback none --dns-forward 169.254.1.1 && qemu-system-x86_64 -name github-runner-%i -nodefaults -display none -no-reboot \
 	-machine pc,accel=kvm -cpu host -smp ${CPUS} -m ${MEMORY} \
 	-kernel vmlinuz -append "root=/dev/sda1 rw quiet rootflags=nobarrier,data=writeback,journal_async_commit,commit=30" \
@@ -24,6 +25,8 @@ ExecStart=/bin/sh -c 'passt --quiet --one-off --socket /tmp/net --map-host-loopb
 	-netdev stream,id=net,server=off,addr.type=unix,addr.path=/tmp/net -device virtio-net-pci,netdev=net \
 	-device virtio-rng-pci -device virtio-balloon-pci,free-page-reporting=on \
 	-device virtio-serial -chardev file,id=log,path=/dev/stdout -device virtserialport,chardev=log,name=github-runner \
+	-chardev pipe,id=cache,path=guest -device virtserialport,chardev=cache,name=github-runner-cache \
+	-chardev pipe,id=qmp,path=qmp -object monitor-qmp,id=qmp,chardev=qmp \
 	-smbios type=11,path=jit | cat'
 # SELinux keeps systemd from removing the socket along with /tmp.
 ExecStopPost=/bin/rm -f /tmp/net

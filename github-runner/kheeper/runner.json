@@ -14,7 +14,7 @@
       "title": "Token",
       "kheeper.secret": true,
       "minLength": 1,
-      "description": "A fine-grained personal access token with the organization's Self-hosted runners read and write permission, or the repository's Administration read and write permission."
+      "description": "A fine-grained personal access token with the organization's Self-hosted runners read and write permission, or the repository's Administration read and write permission. Add the Actions read permission to keep caches between jobs."
     },
     "runners": {
       "type": "integer",

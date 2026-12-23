@@ -29,6 +29,44 @@ chmod 0600 /etc/netplan/90-github-runner.yaml
 sed -i '/^LABEL=BOOT\|^LABEL=UEFI/d' /etc/fstab
 systemctl disable grub-initrd-fallback.service grub2-common.service snapd.service snapd.seeded.service snapd.apparmor.service
 
+# When a job starts, its hook asks the host for the job's cache disk, which
+# holds Docker's storage and /cache. It's left unmounted for the host to keep.
+cat >/usr/local/libexec/job-started.sh <<'SH'
+#!/bin/bash
+[ "$(id -u)" = 0 ] || exec sudo --preserve-env=GITHUB_REPOSITORY,GITHUB_RUN_ID bash "$0"
+echo "$GITHUB_REPOSITORY $GITHUB_RUN_ID" >/dev/virtio-ports/github-runner-cache
+for _ in $(seq 600); do
+	disk=$(lsblk -dnpo NAME,SERIAL | awk '$2 == "cache" {print $1}')
+	[ -z "$disk" ] || break
+	sleep .1
+done
+[ -n "$disk" ] || { echo "The host attached no cache disk"; exit 0; }
+set -e
+blkid "$disk" >/dev/null || mkfs.ext4 -qF -E lazy_itable_init=1,nodiscard "$disk"
+systemctl stop docker.socket docker containerd
+mkdir -p /cache
+mount -o noatime,nobarrier,discard "$disk" /cache
+chown runner:runner /cache
+for d in docker containerd; do
+	mkdir -p /cache/.$d /var/lib/$d
+	mount --bind /cache/.$d /var/lib/$d
+done
+systemctl start docker.socket
+echo "/cache is ready, with $(df -h --output=used /cache | tail -1 | tr -d ' ') used"
+SH
+cat >/usr/local/libexec/job-stopped.sh <<'SH'
+#!/bin/bash
+mountpoint -q /cache || exit 0
+if systemctl -q is-active docker; then
+	docker ps -aq | xargs -r docker rm -f
+	docker volume prune -f
+fi >/dev/null
+systemctl stop docker.socket docker containerd
+umount -R /var/lib/docker /var/lib/containerd
+umount /cache && echo clean >/dev/virtio-ports/github-runner-cache
+SH
+chmod 0755 /usr/local/libexec/job-{started,stopped}.sh
+
 # The host attaches the runner as a filesystem on a read-only disk, under an
 # overlay for its config and logs, passes the job's just-in-time config as a
 # credential, and reads the runner's output from a virtio serial port. The disk
@@ -44,11 +82,13 @@ ConditionCredential=github-runner.jit
 [Service]
 User=runner
 EnvironmentFile=/etc/environment
+Environment=ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/libexec/job-started.sh
 ImportCredential=github-runner.jit
 StandardOutput=file:/dev/virtio-ports/github-runner
 StandardError=inherit
 ExecStartPre=+/bin/sh -c 'mkdir -p /run/actions-runner /home/runner/actions-runner /home/runner/.actions-runner/work && install -d -o runner -g runner /home/runner/.actions-runner/upper && mount -o ro /dev/disk/by-id/virtio-actions-runner /run/actions-runner && mount -t overlay -o lowerdir=/run/actions-runner,upperdir=/home/runner/.actions-runner/upper,workdir=/home/runner/.actions-runner/work overlay /home/runner/actions-runner'
 ExecStart=/bin/bash -c 'cd ~/actions-runner && exec ./run.sh --jitconfig "$(<"$CREDENTIALS_DIRECTORY/github-runner.jit")"'
+ExecStopPost=-+/usr/local/libexec/job-stopped.sh
 ExecStopPost=+/usr/bin/systemctl poweroff -ff
 
 [Install]

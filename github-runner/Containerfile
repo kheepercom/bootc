@@ -1,6 +1,6 @@
 # The disk jobs boot. Bump its number when base/ changes, and the update bot
 # moves it with base/build's runner-images pin.
-ARG BASE=us.kheeper.com/bootc/github-runner/base:693a7c7b3861-2
+ARG BASE=us.kheeper.com/bootc/github-runner/base:693a7c7b3861-3
 FROM $BASE AS base
 
 # The runner, as a filesystem that job VMs mount instead of unpacking.

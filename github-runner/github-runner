@@ -1,6 +1,7 @@
 #!/bin/bash
 # Once the runner image is ready, registers a just-in-time runner for one job
-# and boots a VM for it on a throwaway disk over that image. With "remove",
+# and boots a VM for it on a throwaway disk over that image, with the cache disk
+# its last run left, which it keeps if the job is one to trust. With "remove",
 # unregisters the slot's runner, so GitHub doesn't hand a job to one a stop cut
 # off, and deletes its disk. With "busy", exits 0 if the slot's runner is
 # running a job, 1 if it's idle, and 2 if GitHub can't say. While
@@ -10,8 +11,9 @@ set -euo pipefail
 [ -n "${TOKEN:-}" ] || TOKEN=$(cat "${TOKEN_FILE:?TOKEN or TOKEN_FILE is required}")
 
 path=${URL#https://github.com/}
-case $path in */*) api=repos/$path ;; *) api=orgs/$path ;; esac
-gh() { curl -fsS --max-time 30 -H "Authorization: Bearer $TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/$api/actions/runners/$1" "${@:2}"; }
+case $path in */*) scope=repos/$path ;; *) scope=orgs/$path ;; esac
+api() { curl -fsS --max-time 30 -H "Authorization: Bearer $TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/$1" "${@:2}"; }
+gh() { api "$scope/actions/runners/$1" "${@:2}"; }
 dir=/var/lib/github-runner
 work=$dir/jobs/$1
 
@@ -26,6 +28,56 @@ if [ "${2:-}" = busy ]; then
 	busy=$(gh "$(cat "$work/id")" | jq .busy) || exit 2
 	case $busy in true) exit 0 ;; false) exit 1 ;; *) exit 2 ;; esac
 fi
+
+# Prints this slot's runner's job once it matches a jq filter. The VM says which
+# run it's in, but only GitHub, which can lag by several seconds, is trusted to
+# say the job is this runner's.
+this_job() {
+	local jobs
+	[[ "$repo $run" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\ [0-9]+$ ]] || return
+	for _ in {1..20}; do
+		jobs=$(api "repos/$repo/actions/runs/$run/jobs?per_page=100") || return
+		jq -e --argjson id "$(cat "$work/id")" ".jobs[] | select(.runner_id == \$id and ($1))" <<<"$jobs" && return
+		sleep 1
+	done
+	return 1
+}
+
+# Gives the VM a copy of its job's cache disk, or an empty one.
+attach_cache() {
+	local job workflow oldest
+	mkdir -p $dir/cache
+	while [ "$(df --output=pcent $dir | tr -dc 0-9)" -gt 80 ] && oldest=$(ls -tr $dir/cache/*.img 2>/dev/null | head -1) && [ -n "$oldest" ]; do
+		rm -f "$oldest"
+	done
+	if job=$(this_job true | jq .name) && workflow=$(api "repos/$repo/actions/runs/$run" | jq .workflow_id); then
+		cache=$dir/cache/$(sha256sum <<<"$repo $workflow $job" | cut -c1-16).img
+	else
+		echo "Can't tell which job this is, so it gets no cache. Does the token have the Actions read permission?"
+	fi
+	if [ -n "$cache" ] && [ -e "$cache" ]; then
+		touch "$cache"
+		cp "$cache" "$work/cache.img"
+	else
+		truncate -s 100G "$work/cache.img"
+	fi
+	chown github-runner: "$work/cache.img"
+	cat >&"$qmp" <<-'QMP'
+		{"execute": "qmp_capabilities"}
+		{"execute": "blockdev-add", "arguments": {"node-name": "cache", "driver": "raw", "discard": "unmap", "cache": {"no-flush": true}, "file": {"driver": "file", "filename": "cache.img", "discard": "unmap", "cache": {"no-flush": true}}}}
+		{"execute": "device_add", "arguments": {"driver": "scsi-hd", "drive": "cache", "serial": "cache"}}
+	QMP
+}
+
+# Pull requests and other branches start from the default branch's caches but
+# can't change them.
+trusted() {
+	local branch
+	this_job .conclusion | jq -e '.conclusion == "success"' >/dev/null || return
+	branch=$(api "repos/$repo" | jq -r .default_branch) || return
+	api "repos/$repo/actions/runs/$run" | jq -e --arg branch "$branch" \
+		'(.event | IN("push", "schedule", "workflow_dispatch")) and .head_branch == $branch' >/dev/null
+}
 
 if [ ! -e $dir/images/current ]; then
 	echo "Waiting for github-runner-image to make the runner image"
@@ -50,12 +102,16 @@ cat >"$work/env" <<ENV
 CPUS=${CPUS:-4}
 MEMORY=${MEMORY:-8G}
 ENV
-chown github-runner: "$work"/{disk.qcow2,jit}
+mkfifo "$work"/{qmp,guest}.{in,out}
+chown github-runner: "$work"/{disk.qcow2,jit,*.in,*.out}
+exec {qmp}<>"$work/qmp.in" {guest}<>"$work/guest.out"
 
 systemctl start "github-runner-vm@$1"
 started=$SECONDS
+cache=
 while systemctl -q is-active "github-runner-vm@$1"; do
 	sleep 1
+	if [ ! -e "$work/cache.img" ] && read -r -t 0.1 -n 200 repo run <&"$guest"; then attach_cache; fi
 	# A runner is offline until it first reaches GitHub, so after two minutes
 	# offline, its VM failed to boot.
 	if [ $((SECONDS - started)) -ge 120 ]; then
@@ -66,3 +122,13 @@ while systemctl -q is-active "github-runner-vm@$1"; do
 		fi
 	fi
 done
+
+if [ -n "$cache" ] && read -r -t 1 -n 200 state <&"$guest" && [ "$state" = clean ] && trusted; then
+	if [ "$(($(du -B1 "$work/cache.img" | cut -f1) * 10))" -gt "$(($(stat -c %s "$work/cache.img") * 8))" ]; then
+		echo "The cache is over 80% full, so the next job starts without it"
+		rm -f "$cache"
+	else
+		sync "$work/cache.img"
+		mv "$work/cache.img" "$cache"
+	fi
+fi
