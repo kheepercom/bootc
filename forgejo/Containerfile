@@ -3,8 +3,8 @@ FROM us.kheeper.com/bootc/server:45
 RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y git-core \
 	&& rm -rf /var/lib/dnf /var/log/* /var/cache/ldconfig /run/dnf
 
-ARG VERSION=17.0.4
-ARG SHA256=729c637657b305cc8ad60feadeef1f9774cfee07399a6c3299558033d1e7249e
+ARG VERSION=17.0.5
+ARG SHA256=01d198eadd0f992aea4c8de3a4719f2639e3475f2252d691f506663e490c865d
 RUN curl -fsSLo /usr/bin/forgejo https://codeberg.org/forgejo/forgejo/releases/download/v${VERSION}/forgejo-${VERSION}-linux-amd64 \
 	&& echo "${SHA256}  /usr/bin/forgejo" | sha256sum -c \
 	&& chmod 0755 /usr/bin/forgejo
